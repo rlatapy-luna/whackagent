@@ -30,8 +30,9 @@ Wording (screen): **reference/voice.md** — telegraphic, tech terms stay Englis
    - No config → scratchpad, say where.
 5. **Publish** as Claude artifact (Artifact tool), give link. Rework → same source, same URL.
    - No artifact tool → open source locally, give path.
-6. **Ask** once: `Proto OK, or changes?` + own doubt as recommendation, format **wa-grill → Question format**.
+6. **Ask** once: `Proto OK, or changes?` + own doubt as recommendation, format **wa-grill → Question format**. Say user can paste **Copy choices** export to show what they see.
    - Notes → edit, republish, ask again.
+   - Pasted export → user's current view: answer about that view, rebuild it from those values, never guess another.
 7. **Link** — only inside `/wa-grill` run (grill holds claim and task file): hand grill line `Proto: <artifact link> · {wiki}/protos/<file>` + decisions proto settled. Grill writes them into `## Context / Decisions` with its own decisions, tracks source (*Never*). Run alone → links nothing.
 8. **Resume** — called inside skill (`/wa-grill`, `/wa-pitch`) → back to its open step, question where it stopped.
 
@@ -42,6 +43,9 @@ Wording (screen): **reference/voice.md** — telegraphic, tech terms stay Englis
   - states (`empty`, `filled`, `error`, `loading`), variants (`A | B`)
   - customization: colors, density, type, copy, sizes
   - labels in `discussion_language`
+- **Copy choices** button, top of panel: copies current view as plain text to paste in chat. Agent never sees viewer's live state — export only way back.
+  - Content: proto name + `· v<n>`, one `<label>: <value>` line per visible control (screen, device, state, variant, theme, sizes), measured values shown on page when any.
+  - `navigator.clipboard.writeText` inside click handler; refused → show text in read-only textarea, selected, so user copies by hand.
 - **Real content** in UI strings language, glossary terms, **wa-wording** ladder. Never lorem ipsum, `Title`, `Button`.
 - **Platform** (`verify.platform`): size and idioms of target (`ios` → iPhone screen, `android` → Material phone, `web` → browser viewport). Style free.
 - **Interaction**: only what judging idea needs. No backend, no fetch.
