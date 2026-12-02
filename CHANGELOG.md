@@ -4,6 +4,12 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-02
+
+### Added
+
+- `/wa-proto` protos carry a **Copy choices** button that copies the current view (screen, device, states, variants, theme, sizes) as text. Paste it in the chat so Claude sees exactly what you are looking at, since it cannot read the page's live state.
+
 ## [4.5.0] - 2026-11-25
 
 ### Added
