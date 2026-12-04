@@ -1,6 +1,6 @@
 ---
 name: wa-grill
-description: Grill one task until clear — interview down design tree, architecture included, write acceptance criteria. Clarity before code.
+description: Grill one task until clear — interview down design tree, architecture included, write acceptance criteria. Clarity before code. --afk: full grill, answers itself, tags assumptions.
 ---
 
 # /wa-grill
@@ -17,7 +17,7 @@ Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms s
    - Already `grilled: true` (GitHub: `grilled`) → say so; re-grill only on yes (recommend: no — unless scope changed since).
    - Past `todo` / `grilled` (coding started; GitHub: `coding`, `review`) → stop: changes now go through `/wa-feedback`.
 1. **Read** `.lunabee/agents/config.md`, `{wiki}/index.md`, task file (GitHub: issue body via `wa-backlog get <id>`). `{…}` paths per **reference/paths.md**. `## Context / Decisions` holds what `/wa-task` left: user idea, or **spec excerpt** with `Open for grill` points.
-2. **Grill.** Invoke **grill-me** skill (absent → run interview inline, per *Question format*): interview user relentlessly down design tree, one question at time. Resolve scope with **YAGNI** — push back on speculative. Question answerable from code → **go read code** (targeted Grep/Glob, scoped to feature). Never ask user what project already tells you.
+2. **Grill.** Invoke **grill-me** skill (absent → run interview inline, per *Question format*; `--afk` → per *AFK*): interview user relentlessly down design tree, one question at time. Resolve scope with **YAGNI** — push back on speculative. Question answerable from code → **go read code** (targeted Grep/Glob, scoped to feature). Never ask user what project already tells you.
    - **Start from what task already says.** Spec excerpt → ask its `Open for grill` points and what it leaves open, never re-ask what it states.
    - **Glossary terms.** `{wiki}/glossary.md` exists → decisions and criteria name things by its terms (screens by `Screens` name). User names new thing or second word for listed one → propose row *"add `+ Term — means` to glossary? (recommended: yes — next task, review and PR use same word)"*; second word for listed term → recommend listed term, new word under `Never`. On yes `Glossary: + <row>` in `## Context / Decisions` (`/wa-wiki` writes it).
    - **Proto** (optional) — UI-heavy task (new screen, layout or flow hard to settle in words) → offer **`/wa-proto`** once: *"proto it before settling layout? (recommended: yes — screen decided on a picture, not on words)"*. Yes → runs inside grill, hands back `Proto:` line + decisions it settled, step 3 writes them in `## Context / Decisions`. Other tasks → never offered.
@@ -34,9 +34,27 @@ Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms s
    - Dependencies settled → `depend <id> --on <x>` (local: `blocked_by:`, **reference/blockers.md**).
 4. **Too big?** Grill surfaced several features → propose split, one line (`⚠️ 3 features — split?`), only on yes: this task → **`split <id>`**, becomes root of sprint named after its title (kebab-case). Children through **wa-task → Spec** (cut rules, excerpt = decisions settled so far), all in that sprint. Task already in sprint → `split` exit 4: children join that sprint, this task `canceled`.
 5. **Place** — local: **wa-task → Prioritization pass**, default quiet run, focus = this task. GitHub: nothing — board order shared, never automatic.
-6. **Next**: `/wa-code <#>` (**reference/voice.md → Next line**).
+6. **Next**: `/wa-code <#>` (**reference/voice.md → Next line**). `--afk` → assumptions report first (*AFK*).
 
-**Quick win** — user flags trivial: no interview. Local → task stays `grilled: false` (`/wa-code` warns, proceeds on yes). GitHub → still claim, minimal spec (context one line, 1–3 acceptance criteria from title + summary), push: coding claim needs `grilled`, only pushed spec gets there.
+**Quick win** — user flags trivial: no interview. Local → task stays `grilled: false` (`/wa-code` warns, proceeds on yes). GitHub → still claim, minimal spec (context one line, 1–3 acceptance criteria from title + summary), push: coding claim needs `grilled`, only pushed spec gets there. Not *AFK*: that one grills in full.
+
+## AFK
+
+`--afk` (`/wa-grill 12 --afk`) — user away, full grill anyway. Same steps, same depth, same spec as attended run: every question of design tree still asked, answered by you instead of user. Not *Quick win*: no step skipped, no thin spec.
+
+- **No grill-me.** It interviews user. Run interview inline, one question at time, each answered per *Question format*: read code + wiki first, cite ground, YAGNI, most reversible option.
+- **Tag every answer** in `## Context / Decisions`: `(afk assumption)` after decision, ground cited in line (convention, file read, wiki page). Product intent nothing in project settles (who sees it, what copy says, which behavior user wants) → least-risk, most reversible option, tagged `(afk assumption · product intent)`: guess, user must confirm. Decision task already states (user idea, spec excerpt) → untagged: user's, not yours.
+- **Board or scope change → never applied, kept for user:**
+  - Already grilled (step 0) → stop: re-grill needs yes.
+  - Track move (step 2) → ticket stays put, move proposed in report.
+  - Proto → never offered (needs eyes). UI-heavy → report suggests `/wa-proto <#>` before `/wa-code`.
+  - Glossary row → recorded as attended (`Glossary: + <row>`), tagged.
+  - Split (step 4) → no split. Task kept whole, `⚠️ 3 features — split?` in report.
+- **Stops stay stops** — claim exit 3 / 4, dirty tree, coding started: say why, stop. Never wait on answer.
+- **Writes as attended** — `grilled: true`, dependencies, GitHub commit + push (hook moves ticket to `grilled`).
+- **Report** before next line: `AFK assumptions (N)`, one line each, `product intent` ones first. Wrong one → user edits decision in task file, or re-grills (`/wa-grill <#>`).
+
+`/wa-autopilot` grills same way (**wa-autopilot → 0. Grill — claim first**), two differences: tag `(autopilot assumption)`, and product intent → releases ticket back to `todo` with `BLOCKED:` reason, never guesses: code follows, nobody reads guess before it ships.
 
 ## GitHub provider
 
@@ -50,8 +68,6 @@ Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms s
 4. **Commit + push, once, at end.** Commit only task file + proto sources its `Proto:` lines name (`{wiki}/protos/`, **wa-proto → Never**) (`task: grill <#id> <slug>`; re-grill on existing branch: `task: re-grill <#id> <slug>` — first grill commit stays ticket range start), author per **reference/commits.md**, push `-u origin`. Never push mid-grill. Hook moves ticket to `grilled` and drops grilling claim — confirm with `wa-backlog get <id>` (wait ~30 s, re-read once; still `grilling` → say hook late, check Actions run, never set state yourself).
 5. **Abort** (user drops mid-grill) → `wa-backlog release <id> grilling --reset-to todo --reason "<why>"` (re-grill: `--reset-to grilled` — branch existed → kept, old spec still on it; no branch before → spec still in issue body), delete branch if spec never pushed — local, plus remote one `gh issue develop` created (`git push origin --delete <branch>`: holds only fork point).
 6. **Split** (step 4) → parent: `release <id> grilling` (spec never pushed → delete its branch, local + remote, as *Abort*), then **`wa-backlog split <id>`** → issue becomes sprint root (`lb-sprint`, off board, number/history/milestone kept), prints `sprint`. Children = new tickets via `/wa-task` create, `--sprint <that name> --milestone <parent's>` (split replaces parent, not new scope) → its sub-issues. Comment on root linking children. Never close root: hooks close it when sprint lands. Exit 4 already in sprint → children `--sprint <parent's sprint>`, parent closed `not planned` with comment linking children. Exit 4 name clash → say which sprint, ask user to retitle parent.
-
-**Unattended grill** — `/wa-autopilot` AFK mode runs steps 1–4 itself, answering with its own recommendations, each tagged `(autopilot assumption)` in `## Context / Decisions`. Product-intent question → releases ticket back to `todo` with `BLOCKED:` reason, never guesses.
 
 ## Question format
 
@@ -76,7 +92,7 @@ Rules:
 
 ## Stop and ask
 
-Whole skill about no guessing. User answers leave contradiction → surface it, no paper over.
+Whole skill about no guessing. User answers leave contradiction → surface it, no paper over. `--afk`: guesses allowed only tagged (*AFK*); sources contradict (spec vs code) → pick per *Question format*, tag, name contradiction in report.
 
 ## Never
 
