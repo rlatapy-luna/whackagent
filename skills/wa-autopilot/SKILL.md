@@ -70,7 +70,7 @@ Plan echo shows chain + leaves: `chain: #23 → #18 → #19 → #22 → #24 …`
 Batch holds `todo` tickets (named explicitly, or **AFK mode**) → grill them before **1. Plan**: plan needs spec. One ticket at a time, board order:
 
 1. **Claim** — `wa-backlog claim <id> grilling`, **first act on ticket**. Before it, only `wa-backlog get` / `list` (state, blockers, sprint). Never read its issue body, code or wiki, never plan it, never spawn agent on it before claim wins: board shows unclaimed ticket free, so another agent grills it too. Exit 3 → drop from batch, echo `<#id> skipped: grilled by <agent>` (`assigned: true` → `<#id> skipped: assigned to @<login>`). Exit 4 → echo state, drop.
-2. **Grill** — `/wa-grill` GitHub steps 2–4 (ticket branch, spec, push), answered per **wa-grill → AFK** — read code + wiki first, YAGNI, most reversible option. Tag `(autopilot assumption)` instead of `(afk assumption)`; every one listed again in report card **To test** so user confirms or corrects.
+2. **Grill** — `/wa-grill` GitHub steps 2–4 (ticket branch, spec, push), from ticket's whole `get` → `description` (**reference/code-github.md**, *Ticket description*: every point it states, links opened), answered per **wa-grill → AFK** — read code + wiki first, YAGNI, most reversible option. Tag `(autopilot assumption)` instead of `(afk assumption)`; every one listed again in report card **To test** so user confirms or corrects.
 3. **Product intent code can't give** → don't guess: `wa-backlog release <id> grilling --reset-to todo --reason "BLOCKED: <question>"`, ticket stays out.
 4. **Dependencies found** → `wa-backlog depend`. Hook moves ticket to `grilled` (confirm per `/wa-grill` step 4), then it enters plan like any `grilled` one.
 

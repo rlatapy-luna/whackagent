@@ -32,7 +32,7 @@ The board is constrained; the way each developer works behind it is not. One dev
 | Thing | Where on GitHub |
 | --- | --- |
 | Ticket | a repo **issue**. Its number is the ticket id (`#12`). Every issue is a ticket unless labeled `lb-ignore`. |
-| Title, summary | issue title, first line of the issue body |
+| Title, summary, description | issue title, first line of the issue body, the whole issue body (`wa-backlog get` → `description`, what the grill starts from) |
 | State | Project `Status` field (the board columns) |
 | Priority | card order on the Project (top = next) |
 | Size | Project `Size` field: `quickwin`, `medium`, `large` |
