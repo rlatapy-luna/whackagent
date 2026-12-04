@@ -24,7 +24,9 @@ base method, which exits 2 with a clear message. A ticket id of the other board'
   Reading     check_id(number)            refuse an id of the wrong shape before any call (12 vs "WA-42")
               settings(repo, variables)   board ids resolved from the repo variables, cached with the config
               tickets()                   every card, priority order (`list`, `claims` filter it)
-              get(number)                 one ticket, read fresh; a ticket missing from the board is added
+              get(number)                 one ticket, read fresh; a ticket missing from the board is added;
+                                          adds description, the ticket's whole text in Markdown (summary
+                                          is its first line only)
               blocked_by(number)          blockers, [{number, state}]
               me()                        the account a claim assigns, `reserved` compares against
               account()                   that account as assign() takes it back, unique (GitHub: login),
@@ -647,6 +649,8 @@ class GitHubBoard(Board):
             for node in issue["projectItems"]["nodes"]:
                 if node["project"]["id"] == config["project_id"]:
                     ticket = self.to_ticket(node)
+                    # The whole issue body: a spec built from `summary` alone misses every line after the first.
+                    ticket["description"] = (node["content"] or {}).get("body") or ""
                     if ticket["column"] is None:  # no Status at all: fresh card, not a column we don't know
                         self.set_state(ticket, "todo")
                         ticket["state"] = ticket["column"] = "todo"
@@ -1068,6 +1072,9 @@ def forward(argv, args):
     if args.op == "get":
         data["branch"] = remote_branch(config, args.number)
         data["phase"] = task_phase(config, data["branch"])
+        if "description" not in data:  # lb-board before 0.8.0: summary only
+            note("this lb-board prints no card description: run /lb-board-setup to update .lunabee/board/lb-board")
+            data["description"] = None
     elif args.op == "claims":
         for row in data:
             row["branch"] = remote_branch(config, row["number"])

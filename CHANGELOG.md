@@ -4,6 +4,10 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `/wa-grill`, `/wa-code` and `/wa-autopilot` read a ticket's whole description on a GitHub or Plane board, not only its first line, so every point and link the ticket states reaches the grill and the spec. `wa-backlog get` prints it as `description` (the issue body, or the Plane card converted to Markdown with links kept and uploaded images linked to the card). A Plane board needs lb-board 0.8.0: run `/lb-board-setup` to update `.lunabee/board/lb-board`.
+
 ## [4.7.0] - 2026-12-04
 
 ### Added
