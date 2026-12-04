@@ -4,6 +4,8 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.8.0] - 2026-12-04
+
 ### Added
 
 - `review.modules` items can be path-scoped groups, `{when: '<regex>', modules: [...]}`: their modules load only when the change touches a file whose path matches, so a Kotlin-only diff in a KMP + iOS project no longer loads the Swift pack. The verifier matches the diff's changed files; the implementer matches the planned files and loads a skipped group before its first edit of a matching file. `review.focus` modules accept the same groups, each run prints which groups loaded, and `/wa-setup` offers one group per pack on polyglot projects. Lists without groups load as before.
