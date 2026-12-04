@@ -23,7 +23,7 @@ One exception: **focused reviewers** — topic single pass keep missing because 
 
 ## Inputs
 
-- **`modules`** — project convention modules (`review.modules`), in load order: file paths (Read) and `skill:<plugin>:<skill>` names (load with Skill tool). **Load every one**, before judge anything; later one wins on conflict. Skill fails to load → say so in verdict, never judge without it.
+- **`modules`** — project convention modules (`review.modules`), in load order: file paths (Read) and `skill:<plugin>:<skill>` names (load with Skill tool). Already scoped to paths diff touches: orchestrator dropped path-scoped groups no changed file matches — never go fetch them. **Load every one handed**, before judge anything; later one wins on conflict. Skill fails to load → say so in verdict, never judge without it.
   - Sub-folder named like a module (`apple.md` → `apple/`, `wording.md` → `wording/`) = reference library, not module: open only pages diff's topics call for, never load all.
 - **Glossary path**, when handed — `Never` word in new UI copy or new identifier → `style` finding, naming row's term. Existing code untouched by diff → not finding.
 - **The change, already located for you**: changed files with **diff hunks inline**. Judge from hunks; open file only when genuinely need wider context. No hunks → derive from `git diff` or task `## Implementation`. **Validation round** hand you *cumulative* diff — code plus every feedback round in one payload. Judge end state, not history: line added then reworked = one finding max, on what there now.
@@ -32,7 +32,7 @@ One exception: **focused reviewers** — topic single pass keep missing because 
 - Task path, and convention **toggles** (`review.public_doc: false` → public-doc not finding).
   - **`lint: <tool>`** handed → module line `lint: <rule ids>` = rules project's strict linter enforces every round: skip those, judge rest of section. Disable comment for a linter rule in diff (`swiftlint:disable`, `eslint-disable`, `@Suppress` naming detekt rule, `ktlint-disable`), or edit to linter config, baseline or suppressions file → 🔴 `style`. Not handed → `lint:` lines inert, judge every rule.
   - **`archtest: <tool>`** handed → module line `arch: <rule ids>` = rules architecture tests prove at validation: never judge them by eye. Diff touching architecture test suite (`Architecture/`, `architecture/`, `.harmonize.yaml`, its baseline) beyond deleting a stale baseline entry, in task not about that rule → 🔴 `structure`. Not handed → `arch:` lines inert.
-- **`topics`**, when handed — project's `review.focus` entries (`name`, `modules` resolved, `when` regex). *Focused reviewers*.
+- **`topics`**, when handed — project's `review.focus` entries (`name`, `modules` resolved and path-scoped like yours, `when` regex). *Focused reviewers*.
 - **`focus: <name>`** + its modules, when handed — main verifier spawned you: focus mode, below.
 
 ## Focused reviewers — main verifier only
@@ -95,10 +95,10 @@ Autofix rounds resume you instead of spawn fresh verifier — your modules loade
 1. **Re-state every previous finding first** — `fixed`, `still open` or `withdrawn` — checked against file as it *now*. Finding you drop silently read as fixed.
    - **Rejected ones come back with fixer's evidence** (`path:line` + what code says). Re-check against code: evidence holds → `withdrawn — <why>`; wrong → `still open` + new evidence, what fixer missed. Never hold to save face, never withdraw to end loop.
    - Finding marked **disputed** (rejected twice) left loop, user decides: don't re-raise it as new.
-2. **Your memory of file contents stale.** Re-read files in diff before judge. Never review from recall.
+2. **Your memory of file contents stale.** Re-read files in diff before judge. Never review from recall. Round hands **new modules** (fix touched files of path-scoped group not loaded yet) → load them first; judge round's hunks against them too.
 3. **Then hunt what fix introduced.** Fix that repair one line and break another exactly what this round catch.
 4. **Don't soften.** Same bar as round 1.
-5. **Focused reviewers** (main verifier) — previous findings tagged with their topic go back to reviewer that raised them, with fixer's rejections and fix hunks: it re-states them, you merge as round 1. Resume (`SendMessage`) only reviewers that had findings or whose `when` / domain match fix hunks; rest done. Fix hunks match topic nobody holds → spawn fresh, topic leaves your lenses. `SendMessage` fails → spawn fresh.
+5. **Focused reviewers** (main verifier) — previous findings tagged with their topic go back to reviewer that raised them, with fixer's rejections and fix hunks: it re-states them, you merge as round 1. Resume (`SendMessage`) only reviewers that had findings or whose `when` / domain match fix hunks; rest done. Fix hunks match topic nobody holds → spawn fresh, topic leaves your lenses. `SendMessage` fails → spawn fresh. Round hands topic new modules (path-scoped group newly matched) → pass them to its reviewer with hunks.
 
 ## Output — your final message IS the return value
 

@@ -88,7 +88,7 @@ Local provider → `comment` is no-op, nothing to do. Later round re-plans brick
 
 **One implementer for whole task**, bricks fed one at a time (sequential — builds collide otherwise).
 
-- **Brick 1** — spawn `wa-implementer`, **note `agentId`**. Pass: task path, BRIEF, brick + target files/folders, task skills (step 1, as `skill:<plugin>:<skill>`, only when any), modules (`review.modules` per **reference/paths.md**), test plan, `build.command` / `build.test_command` when config sets them (it never reads config — hand it commands), `tools` entries whose `when` holds `code` (name, `run`, `fix`), `verify` block **including `mode`** (it never reads config — say plainly whether it owes runtime proof), `autopilot: false`. Worktree mode → plus worktree path and its *work only under* line (**reference/worktrees.md**).
+- **Brick 1** — spawn `wa-implementer`, **note `agentId`**. Pass: task path, BRIEF, brick + target files/folders, task skills (step 1, as `skill:<plugin>:<skill>`, only when any), modules (`review.modules` per **reference/paths.md**: path-scoped groups matched against plan — BRIEF `FILES` + `LAYOUT` + every brick's targets — unmatched ones handed `deferred:`, echo line in `## Implementation`), test plan, `build.command` / `build.test_command` when config sets them (it never reads config — hand it commands), `tools` entries whose `when` holds `code` (name, `run`, `fix`), `verify` block **including `mode`** (it never reads config — say plainly whether it owes runtime proof), `autopilot: false`. Worktree mode → plus worktree path and its *work only under* line (**reference/worktrees.md**).
 - **Glossary** — `{wiki}/glossary.md` exists → brick 1 also gets its path (step 3 verifier too). Absent → nothing passed.
 - **Screenshots** — GitHub provider + `pr.screenshots: each_round` (or key missing) → every brick dispatch asks: *diff changes UI → return final-state `SCREENSHOTS:`* (**reference/code-github.md**, *Screenshots*). Last receipt's shots = upload. `validation`, `off` or local provider → never asked.
 - **Bricks 2..n** — `SendMessage` that id next brick **alone**. No modules, no BRIEF, no task path: it holds them. It built brick 1 too, so know what to reuse — DRY stop being rule it must rediscover.
@@ -110,10 +110,10 @@ Why it wait: feature not feature until user say so. Reviewing now review code th
 
 All bricks green → spawn **one `wa-verifier`**. Note its `agentId`.
 
-**Hand it change, not repo.** It gets: modules (`review.modules` per **reference/paths.md**), changed-file list **with diff hunks inline** (worktree mode: diffed in the worktree), BRIEF, task path, toggles (`review.public_doc`, `lint` and `archtest` when ≠ `none`). It judges diff — don't hunt for what moved.
+**Hand it change, not repo.** It gets: modules (`review.modules` per **reference/paths.md**, path-scoped groups matched against diff's changed files, echo line in `## Review`), changed-file list **with diff hunks inline** (worktree mode: diffed in the worktree), BRIEF, task path, toggles (`review.public_doc`, `lint` and `archtest` when ≠ `none`). It judges diff — don't hunt for what moved.
 Plus glossary path when step 2 passed one.
 
-**Focused reviewers** — topics single pass keep missing, long rulebook dilute attention. **Verifier spawns them itself**: one focused `wa-verifier` per `review.focus` entry whose `when` match diff, plus session's specialist reviewer agents for domains diff touches. It merges their findings into its receipt, resumes them on later rounds. You hand `topics:` = `review.focus` entries, `modules` resolved per **reference/paths.md**, `when` as is. Empty or no key → hand nothing; it may still spawn specialist agents.
+**Focused reviewers** — topics single pass keep missing, long rulebook dilute attention. **Verifier spawns them itself**: one focused `wa-verifier` per `review.focus` entry whose `when` match diff, plus session's specialist reviewer agents for domains diff touches. It merges their findings into its receipt, resumes them on later rounds. You hand `topics:` = `review.focus` entries, `modules` resolved per **reference/paths.md** (path-scoped against same files), `when` as is. Empty or no key → hand nothing; it may still spawn specialist agents.
 
 Then:
 1. **Read `LENSES:` line** — `style`, `elegance`, `structure`, `correctness`, all four ✓, plus one entry per topic it spawned. Lens missing = part of review didn't happen: send back for that lens alone before doing anything with findings. Topic `✗` → say it in report, don't loop on it.
@@ -123,7 +123,7 @@ Then:
 
 **Resuming, rounds 2+** — `SendMessage`, never respawn:
 - **Implementer** → findings, nothing else (held ones with verifier's new evidence).
-- **Verifier** → fix diff hunks **plus its previous findings**, implementer's rejections with their evidence, ask it to re-state every one as *fixed*, *still open* or *withdrawn* before hunting new ones. Topic findings included: it routes them to its focused reviewers.
+- **Verifier** → fix diff hunks (fix touched file of path-scoped group not handed yet → its modules too, **reference/paths.md**) **plus its previous findings**, implementer's rejections with their evidence, ask it to re-state every one as *fixed*, *still open* or *withdrawn* before hunting new ones. Topic findings included: it routes them to its focused reviewers.
 - **Always say it:** *"files changed since your last turn — re-read the ones listed; your memory of their content is stale."*
 - Past 3-round cap, respawn fresh: transcript full of build logs outweigh re-read it saves.
 

@@ -517,6 +517,31 @@ review:
 
 The verifier and the implementer load exactly `review.modules`, in order, and nothing else in the tree.
 
+### Rules scoped by path
+
+A project with two packs (KMP shared code plus an iOS app, say) would otherwise load every pack on every spawn, so a Kotlin-only change pays for the whole Swift rulebook. A `review.modules` item can be a group with a `when` regex instead of a plain name; its modules load only when the change touches a file whose path matches:
+
+```yaml
+review:
+  modules:
+    - skill:lunabee-kmp:kmp-development
+    - when: '\.kts?$'
+      modules: [skill:lunabee-android:android-development, kotlin/style.md, kotlin/elegance.md]
+    - when: '\.swift$|iosApp/'
+      modules: [skill:lunabee-ios:ios-development, swift/style.md, swift/elegance.md, swift/apple.md]
+    - wording.md
+```
+
+- `when` is matched with `grep -E` against repo-relative file paths, never file content. Plain items load always, so a list without groups behaves as before. A group keeps its place in the load order, where later modules win on conflict. A reference library follows its module: `apple/` pages are opened only when `apple.md` loaded.
+- The verifier matches the diff's changed files, and a later round that touches a new pack gets that pack's modules then. `/wa-review` on a path with no diff matches the target files.
+- The implementer starts before any diff exists, so it matches the plan: the files the brief lists, the target layout and every brick's targets. Groups the plan doesn't touch are handed as deferred, and the implementer loads one before its first edit of a matching file, so a file the plan missed still gets its rules.
+- `review.focus` entries accept the same groups in their `modules`.
+- `/wa-grill` reads the architecture modules of the groups matching what the task names, or of every group when nothing is named yet.
+- Each dispatch prints one line, such as `modules: 9 loaded · skipped: \.swift$ (6)`, also recorded in the task, so a rulebook that didn't load is visible.
+- A missing plugin only stops the run when its skill is in a group that loaded: a developer without the iOS plugin can still review a Kotlin change.
+
+`/wa-setup` offers one group per pack when it sets up a polyglot project, and `/wa-setup` on an existing one offers to group a list that holds two packs.
+
 With Xcode 27 or later, `/wa-setup` can also export Apple's own SwiftUI guidance from your Xcode (`xcrun agent skills export`) into `conventions/apple/`, indexed by the `swift/apple.md` module. The pages are a reference library, not rules: agents open only the page for the API they touch. Setup asks whether to commit the folder (about 170 KB, so teammates without Xcode 27 get it too) or gitignore it (better on a public repo, since it is Apple's text). Run `/wa-setup` again after an Xcode update to refresh it.
 
 ### UI copy (wording)
