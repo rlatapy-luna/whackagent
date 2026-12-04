@@ -23,7 +23,7 @@ Wording (screen): **reference/voice.md** — telegraphic, tech terms stay Englis
    3. **v1 scope** — YAGNI hard: not needed by core loop → `Later`. Recommend the cut.
    4. **Surface** — screens, what's on each, moves between them; CLI commands + output; endpoints / public API.
    5. **Data** — what, where, accounts, offline.
-   6. **Stack + skeleton** — platforms, min OS, frameworks, services. Read architecture module(s) from `review.modules` first (**reference/paths.md**); name top-level folders. Answer contradicts `primary_language` / `project_kind` → say so, suggest `/wa-setup` after; never edit config.
+   6. **Stack + skeleton** — platforms, min OS, frameworks, services. Read architecture module(s) from `review.modules` first (**reference/paths.md**; path-scoped groups: every one — pitch spans whole product); name top-level folders. Answer contradicts `primary_language` / `project_kind` → say so, suggest `/wa-setup` after; never edit config.
    7. **Out of scope** — written down.
    - Stop when each v1 feature fits one line on a screen / command / endpoint. Feature detail → `/wa-grill` per task, later.
    - User cuts short → your picks, under `## Open guesses`.

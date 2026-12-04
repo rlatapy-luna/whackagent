@@ -101,6 +101,19 @@ review:
                                # opt into: `focus` below.
                                # Legacy `categories: {conventions: [...], correctness: []}` read as
                                # union of its lists.
+                               # PATH-SCOPED group = item `{when: '<regex>', modules: [...]}`:
+                               # its modules load only when regex (grep -E, repo-relative path,
+                               # never content) match a file diff changes — implementer: a file
+                               # plan names, rest loaded on its first matching edit. Plain item =
+                               # always. Multi-pack project (KMP + iOS) skip whole Swift pack on
+                               # Kotlin-only diff. Setup offers one group per pack. e.g.
+                               #   modules:
+                               #     - wording.md
+                               #     - when: '\.kts?$'
+                               #       modules: [kotlin/style.md, kotlin/elegance.md]
+                               #     - when: '\.swift$|iosApp/'
+                               #       modules: [skill:lunabee-ios:ios-development, swift/style.md]
+                               # No group → every module, every spawn (old behavior).
   focus: []                    # FOCUSED reviewers — topic the single verifier keep missing
                                # (concurrency, recomposition…): long rulebook dilute attention.
                                # Verifier spawns one per entry, own context, that topic only,
@@ -113,7 +126,8 @@ review:
                                #   - name: concurrency      # topic = finding tag
                                #     modules: [skill:lunabee-android:kotlin-concurrency-review]
                                #     when: 'suspend |Flow\b|launch|Dispatchers|Mutex'
-                               # `modules` resolve like `modules` above (reference/paths.md).
+                               # `modules` resolve like `modules` above, path-scoped groups
+                               # included (reference/paths.md).
                                # [] → no topic reviewers; specialist agents still spawned.
 
 build:                         # how THIS project build — project win over plugin default
