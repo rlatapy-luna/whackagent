@@ -4,6 +4,10 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `/wa-grill <task> --afk` runs the full grill while you are away: Claude asks itself every question, answers with its own recommendation, and tags each decision `(afk assumption)` in `## Context / Decisions` (`(afk assumption · product intent)` when it had to guess what you want). The report lists them for you to check before `/wa-code`. It never splits the task, moves it to a track or offers a proto on its own; it proposes those instead. Unlike a quick win, the spec is complete.
+
 ## [4.6.0] - 2026-12-02
 
 ### Added

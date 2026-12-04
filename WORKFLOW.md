@@ -112,6 +112,7 @@ flowchart LR
 | Command | Claims | Git | PR after |
 | --- | --- | --- | --- |
 | `/wa-grill <n>` | `grilling` | spec → task file on ticket branch (`task: grill #<n>`) | — |
+| `/wa-grill <n> --afk` | `grilling` | same, every question answered by the agent, decisions tagged `(afk assumption)` | — |
 | `/wa-code <n>` | `coding` | commit + push, end of round | **draft**, self-assigned |
 | `/wa-feedback <n> <notes>` | `coding` | ready PR → back to draft first, commit + push, reply to each PR comment taken — posted on your own, drafted in chat on others' (explanation + commit SHA, signed `— Claude · whackagent`, thread never resolved) | draft |
 | `/wa-validate <n>` | `coding` | verifier + autofix. Clean → wiki sync, rebase if base moved, UI screenshots (`pr.screenshots: validation`, before/after), commit + push | **ready**, reviewers requested. Findings open → stays draft |

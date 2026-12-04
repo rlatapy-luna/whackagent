@@ -161,6 +161,8 @@ Prioritization is **never automatic** under GitHub, because the board order is s
 4. Commits the task file (`task: grill #12 <slug>`) and pushes, once, at the end.
 5. The hook sees the spec on the branch and moves the ticket to `grilled`, dropping the grilling lock.
 
+`/wa-grill #12 --afk` runs the same steps without asking you anything: Claude answers each question with its own recommendation, tags each decision `(afk assumption)` in the task file, pushes the spec, and lists the assumptions for you to check before `/wa-code`.
+
 Abort → `release --reset-to todo`, and the empty remote branch is deleted. **Re-grill** (a `grilled` ticket whose scope changed, on your yes) claims `grilling` from `grilled`, checks out the existing branch, rewrites the spec and pushes it; the hook moves the ticket back to `grilled`. Aborting a re-grill releases back to `grilled` and keeps the branch. A re-grill and a `/wa-code` claiming the same ticket at once never both win. A split → the parent is released and becomes the sprint root (`split`: label `lb-sprint`, off the board, number, history and milestone kept; sprint name = its title in kebab-case), and the children become new tickets in its milestone, as its sub-issues. A parent already in a sprint can't become one: its children join that sprint and it is closed with a comment linking them.
 
 ### `/wa-code #12`

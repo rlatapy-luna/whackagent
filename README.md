@@ -39,6 +39,7 @@ Add the marketplace, then install the plugin:
 | `/wa-task <idea\|spec>` | Creates the task, then re-prioritizes the backlog and suggests `/wa-grill` (never starts it); a large spec is cut into a few feature-sized tasks (one sprint), each carrying its spec excerpt |
 | `/wa-task` | No argument: prioritization pass only — reorders, YAGNI, can split |
 | `/wa-grill [task]` | Grills one task until it's clear (grill-me, includes architecture), writes its acceptance criteria |
+| `/wa-grill [task] --afk` | Same full grill while you're away: Claude answers every question with its own recommendation and tags each decision `(afk assumption)` in the task (`(afk assumption · product intent)` for a guess about what you want), then lists them for you to check before `/wa-code`. It never splits the task, moves it to a track or opens a proto on its own: it proposes those in its report |
 | `/wa-code <task>` | Full pipeline: understand → code + test → review → verify → report |
 | `/wa-feedback [task] <notes>` | Applies your notes on what was built — micro-fix inline, bigger changes through the isolated pipeline |
 | `/wa-validate [task]` | Your green light: "this is the feature I asked for" → runs the verifier on the whole diff. Doesn't close; touches git only under the GitHub provider, where a clean verdict marks the ticket PR ready |
