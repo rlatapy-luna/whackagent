@@ -4,6 +4,8 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-12-07
+
 ### Added
 
 - `/wa-fast <prompt>` takes a small, clear change from one prompt to a `validated` task: it creates the task (Claude writes the acceptance criteria and lists the assumptions it made), codes it through the usual implementer pipeline, and updates the wiki. There is no grill and no verifier; you test it, then `/wa-close`. A prompt too big for one task is sent to `/wa-task` first. Under a GitHub or Plane board it creates the ticket, pushes the spec, codes it and leaves the PR ready. `/wa-feedback` on such a task keeps it `validated`, and `/wa-validate` still runs a full review when you ask for one.
