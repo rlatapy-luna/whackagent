@@ -17,6 +17,7 @@ milestone:              # release scope. Set at creation = highest open (version
 status: todo            # todo | in-progress | review | validated | done | canceled
                         #   review    = coded, wait YOU test it
                         #   validated = you say match spec, verifier ran, wait your retest
+                        #               (/wa-fast: set on delivery, review waived, wait your test)
                         #   done       = retested + closed by close step
 grilled: false          # true once clarified via grill (grill-me)
 wiki:                   # [[page]] refs, comma-separated

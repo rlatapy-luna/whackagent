@@ -17,7 +17,7 @@
     "rename_session": {
       "type": "boolean",
       "title": "Name session after its task",
-      "description": "When a task command (/wa-grill, /wa-code, /wa-feedback, /wa-validate, /wa-close, /wa-autopilot) starts on a task, rename the session to the project, ticket number and short task title.",
+      "description": "When a task command (/wa-grill, /wa-code, /wa-fast, /wa-feedback, /wa-validate, /wa-close, /wa-autopilot) starts on a task, rename the session to the project, ticket number and short task title.",
       "default": true
     },
     "review_feedback": {
@@ -35,6 +35,7 @@
     "./skills/wa-task",
     "./skills/wa-grill",
     "./skills/wa-code",
+    "./skills/wa-fast",
     "./skills/wa-feedback",
     "./skills/wa-validate",
     "./skills/wa-close",

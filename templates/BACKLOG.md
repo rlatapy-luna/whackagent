@@ -22,7 +22,7 @@ Truth lives in task file's `sprint:` field — this line = echo.
 
 ## Validated
 
-<!-- spec approved + verifier passed, waiting for your retest — close step to finish it -->
+<!-- spec approved + verifier passed (or fast task, review waived), waiting for your retest — close step to finish it -->
 <!-- - [Login Apple](tasks/login-apple.md) -->
 
 ## Done
