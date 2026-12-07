@@ -4,6 +4,12 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.8.1] - 2026-12-07
+
+### Fixed
+
+- The verifier now looks for a specialist reviewer agent (the Lunabee plugin's `kotlin-concurrency-reviewer`, say) before spawning a focused `wa-verifier` for a `review.focus` topic. When one covers the topic, it reviews that topic instead of a generic verifier loaded with the checklist skill.
+
 ## [4.8.0] - 2026-12-04
 
 ### Added
