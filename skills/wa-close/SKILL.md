@@ -18,12 +18,12 @@ Where sit: `/wa-task` → `/wa-grill` → `/wa-code` → *you test, `/wa-feedbac
 ## Do
 
 1. **Resolve task.** Slug or display index, per **reference/display.md → Task indexes**; echo what resolved. No arg → most recent `validated`. Name session per **reference/session-name.md**. Arg names sprint, no task (**reference/sprints.md**, *Resolving a name*; GitHub: open `lb-sprint` parent, kebab title) → *Sprint arg* below instead. Read `.lunabee/agents/config.md` + `{tasks}/<slug>.md` — `{…}` paths per **reference/paths.md**.
-   - `status: validated` → normal path, continue.
+   - `status: validated` → normal path, continue. `## Review` holds `review waived — /wa-fast` line → fast task: closes same way, no review to check (step 2 skipped).
    - `status: review` → **never reviewed.** Say so, send to `/wa-validate <slug>`, stop. Closing here close unreviewed code.
    - `status: in-progress` → not coded. Stop.
    - `status: done` / `canceled` → already closed. Say what branch did, stop.
    - Started on `lb-test/` branch → **reference/test-branch.md**, *Leaving it*: never close or merge from it.
-2. **Check nothing moved** since review round — `git diff` against state `## Review` recorded. Code changed → say what, send back to `/wa-validate` for delta. Review only worth tree it read.
+2. **Check nothing moved** since review round (fast task: none, skip) — `git diff` against state `## Review` recorded. Code changed → say what, send back to `/wa-validate` for delta. Review only worth tree it read.
 2b. **Sync wiki — always, before plan.** Run **`/wa-wiki`** update mode scoped to this task (its diff + task file, `wiki:` pages it flagged), on task branch. Wiki pages edited → listed in plan block, committed **with task** in step 4 (one commit, one PR — wiki never lands separately or later). Nothing to update → say `wiki: nothing to sync`. Wiki edits don't count as "code moved" for step 2: docs, not reviewed code.
 3. **Show landing plan, get yes.** One block, before touching git — see *Plan block*. Only confirmation command ask; everything after run without more prompting.
 4. **Commit** — when `commit.auto_commit_after_validation`. Author + message per **reference/commits.md**. Already clean → skip, say so.

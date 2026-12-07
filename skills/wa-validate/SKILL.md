@@ -23,7 +23,7 @@ Review every round burn one verifier per note, review code about to change anywa
 
 1. **Resolve task.** Slug or display index, per **reference/display.md → Task indexes**; echo what you resolved. No arg → most recent `review`. Name session per **reference/session-name.md**. Read `.lunabee/agents/config.md` + task file at `{tasks}/<slug>.md` — `{…}` paths from config's `paths:` block, see **reference/paths.md**.
    - `status: in-progress` → code not finished. Say so, don't review half-task.
-   - `status: validated` → already reviewed. Code moved since → re-review delta; untouched → nothing to do, closing is **`/wa-close <slug>`**.
+   - `status: validated` → already reviewed. Code moved since → re-review delta; untouched → nothing to do, closing is **`/wa-close <slug>`**. Exception: `## Review` holds only `review waived — /wa-fast` line → never reviewed: full pass over whole diff, as `review` task (user asked for it). Waived line stays, verdict appended below it.
    - `status: done` / `canceled` → nothing to do.
 2. **Be on right branch.** `branch.per_task` or `/wa-autopilot` delivery → work live on `<branch.prefix><slug>`. Not here → say which branch, switch **only after user confirms** (their tree may be dirty). On `lb-test/` branch → **reference/test-branch.md**, *Leaving it*. `branch.worktree: true` → no switch: review in task worktree, recreated from branch if gone (**reference/worktrees.md**).
 3. **State what you take as validated** — the `## Acceptance criteria`, listed back in one block. Criterion they know unmet means they wanted `/wa-feedback`, not this: say so and stop rather than review feature still being finished.
