@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Proves providers/wa-backlog's offline logic against a fake GitHub (no network, no gh).
+
+Screenshots: a final body write that fails after `gh pr edit --attach` uploaded the images must not
+leave the attach refs as the section, must name every `<caption>=<url>`, and a rerun with those pairs
+must write the table. Readback must parse an interrupted (attach refs) section.
+Run before any commit (see CLAUDE.md).
+"""
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import re
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+loader = importlib.machinery.SourceFileLoader("wa_backlog", str(ROOT / "providers" / "wa-backlog"))
+wb = importlib.util.module_from_spec(importlib.util.spec_from_loader("wa_backlog", loader))
+loader.exec_module(wb)
+
+REPO, PR = "acme/app", 7
+ASSET = "https://github.com/user-attachments/assets/"
+PREVIOUS = (
+    '<!-- lb-screenshots sha=abc -->\n## Screenshots\n\n<table><tr><td align="center">'
+    f'<img src="{ASSET}old" width="260" alt="home"><br><sub>home</sub></td></tr></table>\n<!-- /lb-screenshots -->'
+)
+
+
+class FakeGitHub:
+    """One PR body; `patch_failures` PATCHes fail with gh's HTTP 307 before writes succeed."""
+
+    def __init__(self, body, patch_failures=0):
+        self.body, self.patch_failures, self.uploads = body, patch_failures, 0
+
+    def rest(self, method, path, body=None, check=True):
+        assert path == f"repos/{REPO}/pulls/{PR}", path
+        if method == "GET":
+            return {"body": self.body}
+        if self.patch_failures:
+            self.patch_failures -= 1
+            raise wb.Failure("gh api -X PATCH: gh: HTTP 307")
+        self.body = body["body"]
+        return {}
+
+    def gh(self, args, payload=None, check=True):
+        assert args == ["pr", "edit", "--help"], args
+        return subprocess.CompletedProcess(args, 0, "  --attach file  upload\n", "")
+
+    def run(self, cmd, cwd=None, **kwargs):
+        if cmd[:3] == ["gh", "pr", "edit"]:  # --attach: refs become user-attachments URLs, body written
+            text = Path(cwd, "body.md").read_text()
+            for name in cmd[cmd.index("--attach") + 1 :: 2]:
+                self.uploads += 1
+                text = text.replace(f"({name})", f"({ASSET}up{self.uploads})")
+            self.body = text
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:2] == ["gh", "image"]:
+            return subprocess.CompletedProcess(cmd, 1, "", "no extension")
+        raise AssertionError(cmd)
+
+
+def screenshots(fake, *argv):
+    """Run the verb on `fake`: (exit message or None, emitted stdout)."""
+    wb.rest, wb.gh = fake.rest, fake.gh
+    wb.subprocess = types.SimpleNamespace(run=fake.run, CompletedProcess=subprocess.CompletedProcess)
+    wb.load = lambda: {"repo": REPO}
+    wb.time = types.SimpleNamespace(sleep=lambda _: None)
+    args = wb.parser().parse_args(["screenshots", str(PR), *argv])
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            args.func(args)
+    except wb.Failure as failure:
+        return str(failure), out.getvalue()
+    return None, out.getvalue()
+
+
+fail = 0
+
+
+def check(cond, label):
+    global fail
+    print(("✅ " if cond else "❌ ") + label)
+    fail |= not cond
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    files = []
+    for name in ("login.before", "login.after"):
+        files.append(str(Path(tmp, f"{name}.png")))
+        Path(files[-1]).write_bytes(b"\x89PNG")
+
+    # Final write fails twice (retry included) after a successful attach.
+    gh = FakeGitHub(f"Intro\n\n{PREVIOUS}\n", patch_failures=2)
+    error, _ = screenshots(gh, *files, "--sha", "def")
+    check(error is not None and "HTTP 307" in error, "failing final write exits with the gh error")
+    check(PREVIOUS in gh.body and "![" not in gh.body, "previous section restored, no attach refs left")
+    pairs = re.findall(r"(login\.(?:before|after))=(https://\S+)", error or "")
+    check(dict(pairs) == {"login.before": f"{ASSET}up1", "login.after": f"{ASSET}up2"}, "error lists caption=url pairs")
+    check("--sha def" in (error or ""), "error's rerun keeps --sha")
+
+    # Rerun with those pairs: no upload, Before | After table written.
+    uploads = gh.uploads
+    error, out = screenshots(gh, *(f"{c}={u}" for c, u in pairs), "--sha", "def")
+    check(error is None and gh.uploads == uploads, "rerun with pairs succeeds without re-uploading")
+    check("<th>Before</th><th>After</th>" in gh.body and f'src="{ASSET}up1"' in gh.body, "rerun writes the table")
+    check(gh.body.startswith("Intro") and gh.body.count("lb-screenshots sha=def") == 1, "rest of body untouched")
+
+    # One transient failure: retried, table written.
+    gh = FakeGitHub("Intro\n", patch_failures=1)
+    error, _ = screenshots(gh, *files)
+    check(error is None and "<th>Before</th>" in gh.body and "![" not in gh.body, "single failure retried")
+
+    # No previous section: failure removes the attach refs.
+    gh = FakeGitHub("Intro\n", patch_failures=2)
+    error, _ = screenshots(gh, *files)
+    check(error is not None and "lb-screenshots" not in gh.body, "no previous section: refs removed")
+
+    # Restore fails too: refs stay, readback and --keep recover them.
+    gh = FakeGitHub("Intro\n", patch_failures=4)
+    error, _ = screenshots(gh, *files)
+    check("restore failed too" in (error or "") and f"![login.before]({ASSET}up1)" in gh.body, "restore failure named")
+    error, out = screenshots(gh)
+    check(
+        f'"login.before": "{ASSET}up1"' in out and f'"login.after": "{ASSET}up2"' in out,
+        "readback parses an interrupted section",
+    )
+    shot = str(Path(tmp, "home.png"))
+    Path(shot).write_bytes(b"\x89PNG")
+    error, _ = screenshots(gh, shot, "--keep")
+    check(error is None and all(f'alt="{c}"' in gh.body for c in ("home", "login.before", "login.after")), "--keep recovers it")
+
+    # Readback of a written table still works.
+    check(wb.section_images(PREVIOUS) == {"home": f"{ASSET}old"}, "readback of a table")
+
+sys.exit(fail)

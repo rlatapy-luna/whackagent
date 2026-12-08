@@ -1528,7 +1528,7 @@ SHOTS_START, SHOTS_END = "<!-- lb-screenshots -->", "<!-- /lb-screenshots -->"
 SHOTS_SECTION = re.compile(r"<!-- lb-screenshots(?: sha=(\w+))? -->.*?" + re.escape(SHOTS_END), re.S)
 SHOT_IMG = re.compile(r'<img src="(https://[^"]+)"[^>]*? alt="([^"]+)"')
 OLD_SHOT_IMG = re.compile(r'<img src="(https://[^"]+)"[^>]*><br><sub>([^<]+)</sub>')  # before alt captions
-MD_IMG = re.compile(r"!\[[^\]]*\]\((https://[^)]+)\)")
+MD_IMG = re.compile(r"!\[([^\]]*)\]\((https://[^)]+)\)")  # (alt, url); `--attach`'s refs before the table is written
 
 
 def with_section(body, section):
@@ -1539,8 +1539,12 @@ def with_section(body, section):
 
 
 def section_images(section):
-    """{caption: url} of a screenshots section; sections written before alt captions name them in <sub>."""
-    return {alt: url for url, alt in SHOT_IMG.findall(section) or OLD_SHOT_IMG.findall(section)}
+    """{caption: url} of a screenshots section; sections written before alt captions name them in <sub>.
+    A run cut off after `--attach` leaves its `![caption](url)` refs: read too, so readback and --keep recover them."""
+    tagged = SHOT_IMG.findall(section) or OLD_SHOT_IMG.findall(section)
+    if tagged:
+        return {alt: url for url, alt in tagged}
+    return {alt: url for alt, url in MD_IMG.findall(section) if alt}
 
 
 def pr_body(repo, pr):
@@ -1566,14 +1570,17 @@ def upload_attach(repo, pr, body, files):
             capture_output=True,
             text=True,
         )
-    now = SHOTS_SECTION.search(pr_body(repo, pr))
-    urls = MD_IMG.findall(now.group(0)) if now else []
+    try:
+        now = SHOTS_SECTION.search(pr_body(repo, pr))
+    except Failure:  # body unread: next uploader runs, the final write replaces the refs
+        now = None
+    urls = [url for _, url in MD_IMG.findall(now.group(0))] if now else []
     return (urls if proc.returncode == 0 and len(urls) == len(files) else None), True
 
 
 def upload_gh_image(repo, files):
     proc = subprocess.run(["gh", "image", "--repo", repo, *files], capture_output=True, text=True)
-    urls = MD_IMG.findall(proc.stdout)
+    urls = [url for _, url in MD_IMG.findall(proc.stdout)]
     return urls if proc.returncode == 0 and len(urls) == len(files) else None
 
 
@@ -1597,6 +1604,28 @@ def shots_section(shots, sha, width):
     return f"{start}\n## Screenshots\n\n" + "\n\n".join(parts) + f"\n{SHOTS_END}"
 
 
+def write_section(repo, pr, section):
+    """Body re-read, its screenshots section set to `section`. One retry: a transient error (HTTP 307, 5xx)
+    must not leave `--attach`'s refs as the section."""
+    for attempt in (1, 2):
+        try:
+            rest("PATCH", f"repos/{repo}/pulls/{pr}", {"body": with_section(pr_body(repo, pr), section)})
+            return
+        except Failure:
+            if attempt == 2:
+                raise
+            time.sleep(3)
+
+
+def restore_section(repo, pr, previous):
+    """Previous section back after `--attach` wrote its refs; what the body now holds, for the error."""
+    try:
+        write_section(repo, pr, previous)
+        return "previous section restored" if previous else "section removed"
+    except Failure as error:
+        return f"restore failed too ({error}): body holds the upload refs, `screenshots <pr>` reads them back"
+
+
 def op_screenshots(args):
     """Upload screenshots (GitHub user-attachments) and show them in PR <pr>'s body; no image = read back.
 
@@ -1606,6 +1635,8 @@ def op_screenshots(args):
     and kept as is. File stem = caption; `<caption>.before` / `<caption>.after` = a changed screen.
     Rerun replaces the section only, rest of the body untouched; --keep merges the current images;
     --clear removes the section. Body re-read before each write: edits made meanwhile survive.
+    Final write retried once; still failing → previous section restored (never `--attach`'s bare refs left),
+    exit 1 with every `<caption>=<url>` so a rerun finishes without re-uploading.
     """
     config = load()
     repo = config["repo"]
@@ -1629,15 +1660,26 @@ def op_screenshots(args):
         uploaded, edited = upload_attach(repo, args.pr, body, files)
         uploaded = uploaded or upload_gh_image(repo, files)
         if not uploaded:
-            if edited:  # --attach wrote its refs into the body: put the previous section back
-                restored = with_section(pr_body(repo, args.pr), current.group(0) if current else "")
-                rest("PATCH", f"repos/{repo}/pulls/{args.pr}", {"body": restored})
-            raise Failure("upload failed: gh pr edit --attach (gh >= 2.102) and gh image (drogers0/gh-image) both failed")
+            state = restore_section(repo, args.pr, current.group(0) if current else "") if edited else "body untouched"
+            raise Failure(
+                "upload failed: gh pr edit --attach (gh >= 2.102) and gh image (drogers0/gh-image) both failed; " + state
+            )
+    else:
+        edited = False
     uploaded = iter(uploaded)
     urls = {caption: path if path.startswith("https://") else next(uploaded) for caption, path in shots}
     images = {**kept, **urls} if args.keep else urls
-    section = shots_section(images, args.sha, args.width)
-    rest("PATCH", f"repos/{repo}/pulls/{args.pr}", {"body": with_section(pr_body(repo, args.pr), section)})
+    try:
+        write_section(repo, args.pr, shots_section(images, args.sha, args.width))
+    except Failure as error:
+        # Uploads done, table not written: never leave `--attach`'s refs as the section, hand the URLs over.
+        state = restore_section(repo, args.pr, current.group(0) if current else "") if edited else "body untouched"
+        rerun = " ".join(f"{caption}={url}" for caption, url in images.items())
+        flags = (f" --sha {args.sha}" if args.sha else "") + (f" --width {args.width}" if args.width != 260 else "")
+        raise Failure(
+            f"screenshots upload failed: {error}; {state}. Images are uploaded, finish without re-uploading: "
+            f"wa-backlog screenshots {args.pr} {rerun}{flags}"
+        )
     emit({"pr": args.pr, "sha": args.sha, "images": images})
 
 
