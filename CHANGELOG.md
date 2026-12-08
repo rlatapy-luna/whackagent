@@ -4,6 +4,17 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.10.0] - 2026-12-08
+
+### Added
+
+- PR screenshots on Android now cover a component or screen the app doesn't show yet (nothing calls it, no navigation reaches it): the screenshot agent renders its `@Preview` with `android preview render`, before | after when it changed, with no emulator. Flavored modules use the variant of the project's build command. Other platforms list it as skipped.
+- On Android, a changed component whose `@Preview` needs no real data (no ViewModel, repository or network) is now shot from that preview rather than cropped from an emulator screenshot: faster, and no device needed when no screen changed. It falls back to the emulator when the preview is missing or fails to render.
+
+### Changed
+
+- On an emulator leased from berth (0.10.0 or later), the screenshot agent and the implementer capture with `berth screenshot`: already downscaled for reading, and a component is cropped to its resource-id in the same call. They also build with Gradle `assemble…` and install with `android run --apks`, never a Gradle `install…` task, which can restart the shared adb server and drop other agents' emulators.
+
 ## [4.9.1] - 2026-12-08
 
 ### Fixed
