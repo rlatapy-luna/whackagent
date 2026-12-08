@@ -4,6 +4,13 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.9.1] - 2026-12-08
+
+### Fixed
+
+- `wa-backlog screenshots` no longer leaves a PR body with a bare list of image links when the last write fails after the upload (a GitHub `HTTP 307`, say). It retries that write once, then puts the previous screenshots section back, exits non-zero, and prints every `<caption>=<url>` with the command that finishes the job without uploading again. Reading back screenshots, and `--keep`, now also recover a section an earlier run left half written.
+- Skills now check the exit status of the screenshots upload instead of piping it through `tail`, so a failed upload shows in the report card and in the PR body as `screenshots upload failed: <error>` rather than passing silently.
+
 ## [4.9.0] - 2026-12-07
 
 ### Added
