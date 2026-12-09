@@ -531,7 +531,10 @@ export const register: Register = (on, options) => {
       await $.tool.register({
         name: NAME_TOOL,
         description:
-          'Names this session after the whackagent task(s) it works on: project, ticket id, short title. Call once the task is resolved.',
+          'Renames this session to "<project> · <ticket id> <title>" so the user can tell sessions apart. ' +
+          'Call it once per task command, after the task or tasks of the run are resolved and before work starts, with every task of the run in backlog order. ' +
+          'A later call replaces the current name, including the one the pane set when the first ticket was claimed. ' +
+          'Not for commands that work on no task (board, setup, wiki). Returns the name it set, or says the name is unchanged; nothing to report to the user.',
         inputSchema: {
           type: 'object',
           properties: {
