@@ -8,7 +8,7 @@ model: opus
 
 `/wa-code` unattended, over batch. Same PM role, same pipeline, one addition: **independent tasks run parallel, each in own git worktree.** Give batch, walk away, read report.
 
-Read `${CLAUDE_PLUGIN_ROOT}/reference/`: `voice.md` `paths.md` `session-name.md` `display.md` `worktrees.md` `commits.md` `blockers.md` `findings.md` · arg names sprint or task has `sprint:` → + `sprints.md` · arg names milestone → + `milestones.md` · `backlog.provider` ≠ `local` → + `code-github.md` `pull-requests.md` · `backlog.provider` ≠ `local` + `pr.how_it_works: true` → + `how-it-works.md` · `backlog.provider: github` → + `board-github.md` · `backlog.provider: plane` → + `board-plane.md` · `branch.tracks` non-empty → + `tracks.md` · `branch.test_branch: true` → + `test-branch.md`. File already read this session, still in context (earlier skill run, no compaction since) → don't read again.
+Read `${CLAUDE_PLUGIN_ROOT}/reference/`: `voice.md` `paths.md` `session-name.md` `display.md` `worktrees.md` `commits.md` `blockers.md` `findings.md` `problems.md` · arg names sprint or task has `sprint:` → + `sprints.md` · arg names milestone → + `milestones.md` · `backlog.provider` ≠ `local` → + `code-github.md` `pull-requests.md` · `backlog.provider` ≠ `local` + `pr.how_it_works: true` → + `how-it-works.md` · `backlog.provider: github` → + `board-github.md` · `backlog.provider: plane` → + `board-plane.md` · `branch.tracks` non-empty → + `tracks.md` · `branch.test_branch: true` → + `test-branch.md`. File already read this session, still in context (earlier skill run, no compaction since) → don't read again.
 
 Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms stay English.
 
@@ -19,6 +19,13 @@ Given tasks, or every `todo` task if none (confirm list first if user present). 
 **Args take slugs, display indexes, sprint name or milestone title** (resolution **reference/milestones.md**), mixed, any order: `/wa-autopilot login-apple`, `/wa-autopilot 2,4,5`, `/wa-autopilot 2-5`, `/wa-autopilot 3 sync-offline`, `/wa-autopilot login-refacto`. Indexes = `#` from wa-board list — resolve per **reference/display.md → Task indexes**. Always **echo resolved list** (`2 → login-apple`). Name session per **reference/session-name.md**. Bad index → stop, say which, no guess.
 
 **Sprint name expands to its `todo` tasks**, backlog order — `in-progress`, `review`, `validated` already moving or waiting on user, don't touch. Resolve per **reference/sprints.md**; echo expansion (`login-refacto → login-apple · login-layout · login-errors (3 todo, 2 already in review)`) so user see what left out. Sprint with no todo task → say so, stop. Sprint tasks usually touch same screen, so expect most land in **separate waves** — wave planner doing job, not failure.
+
+## Run budget — time and persistence
+
+- **Time window** — arg or prompt gives one (`until 7:00`, `for 3h`) → note start and deadline (`date`), echo `budget: until 07:00 (5h10 left)` in plan. Each wave start: `date`, echo `elapsed 1h40 · left 3h30`, hand deadline + time left to every implementer in its brief: they pace runtime checks and retries against it. Wave you can't finish before deadline (estimate from waves done) → don't start it: its tasks stay where they are, named in report. No window → none: run what batch needs.
+- **Use what run has.** Unattended run exists to deliver batch. Stops to avoid: ending after first wave, skipping verifier or runtime check to save time, hand-off notes in place of work, freezing task on question code or wiki answers (**wa-grill → AFK**).
+- **Approvals stay owed** even unattended: no merge, no push to base or sprint branch, no release, no cancel — user's. Only pushes = ticket branches and their PRs (GitHub), sprint branch creation (*2. Run a wave*).
+- **Backstops stay**: autofix cap 3 rounds, wave cap 3.
 
 ## Entry state — any state, from where it stands
 
@@ -121,7 +128,8 @@ Each task get own checkout, so parallel implementers never see each other's edit
    - **`validation`-stage tools** (`tools:`) run in that task's worktree before its verifier, per `/wa-validate` step 4.
    - **One `wa-verifier` per task**, handed `topics:` (`review.focus`): it spawns focused reviewers itself. Per `/wa-code` step 3 in full. Scope = ticket range (GitHub provider) or `<trunk>..HEAD` of that worktree (`branch.base`, track task: its trunk) — hunks from that worktree only. Diff too big to inline → write it to a patch file in scratchpad, hand the path, tell it to read in ranges.
    - Verifiers are read-only → **parallelize freely** across tasks of the wave, no device queue.
-   - `LENSES:` short (four ✓, plus each spawned topic) → send back for missing lens before anything else.
+   - `LENSES:` gap (lens or topic missing or `✗`) → named in `## Review` and report card as not reviewed.
+   - Any agent's `PROBLEMS:` (implementer, verifier, screenshot agent) → **reference/problems.md**, logged as they arrive.
    - **Autofix** (`review.autofix: true`) → `SendMessage` same task's implementer the findings, re-verify, cap 3 rounds. Implementer checks each before fixing, rejections go back to verifier, disputed ones leave loop (**reference/findings.md**). Autofix touched code → implementer re-drives runtime check (`verify.mode` not `off`), device queue again.
    - Clean → `phase:`/`status: validated`, `## Review` round `validation (autopilot)` with lenses + what autofix changed.
    - **Findings still open after cap** (or not converging, or disputed) → not a blocker: deliver at `review`, open findings in `## Review` + report card with recommendation per item, both sides for disputed ones. User decides: `/wa-feedback` or `/wa-validate`.
@@ -185,7 +193,8 @@ Parts, always this order:
 1. **Recap** — every task of the batch, **reference/display.md → Display format** (line 1 only), suffix `— to test · review clean`, `— to test · <n> findings open` or `— ⛔ blocked`. Sprint in play → progress line in title; several sprints → group recap by sprint.
 2. **One card per delivered task** — **wa-code → Report card**, branch in header instead of sprint tag. Same skeleton as attended `/wa-code`.
 3. **Blocked** — per task: open question + your recommended answer, one line each. Kept worktree → say so.
-4. **📍 Where to test** (only when step 4 built one) — one 📍 line per test branch + its `⚠️` lines (**reference/test-branch.md**, *Where line*), right before `→ next:`. Cards keep branch in header, no 📍 line of their own.
+4. **Problems** (only when run hit some, **reference/problems.md**) — one line each, task + what it cost; full log `{reports}/problems.md`.
+5. **📍 Where to test** (only when step 4 built one) — one 📍 line per test branch + its `⚠️` lines (**reference/test-branch.md**, *Where line*), right before `→ next:`. Cards keep branch in header, no 📍 line of their own.
 
 One branch per task still, never one per sprint: user reviews and merges task by task. Never write `review: clean` for a task the verifier never saw or with findings open.
 

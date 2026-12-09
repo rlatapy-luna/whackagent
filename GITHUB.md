@@ -171,7 +171,7 @@ Without an argument, it picks the top unclaimed `grilled` ticket. A ticket with 
 
 ### `/wa-fast <prompt>`
 
-The fast path for a small, clear change, with no grill and no verifier. It creates the ticket from your prompt, claims `grilling`, pushes a spec it wrote itself (`task: spec #12 …`, its assumptions tagged `(fast assumption)`), waits for the hook to move the ticket to `grilled`, then claims `coding` and runs the normal implementer pipeline. Code, task file (`phase: validated`, review marked as waived) and wiki pages go out in one push; the PR opens and is marked ready, with reviewers requested. The board never skips a state: the hooks still set `grilled` and `review`. The first push asks for a one-line confirmation of the whole run. A later `/wa-feedback` keeps the ticket on the fast path (PR back to ready, no verifier); `/wa-validate` runs the verifier when you want one.
+The fast path for a small, clear change, with no grill and no verifier. It creates the ticket from your prompt, claims `grilling`, pushes a spec it wrote itself (`task: spec #12 …`, its assumptions tagged `(fast assumption)`), waits for the hook to move the ticket to `grilled`, then claims `coding` and runs the normal coding pipeline. Code, task file (`phase: validated`, review marked as waived) and wiki pages go out in one push; the PR opens and is marked ready, with reviewers requested. The board never skips a state: the hooks still set `grilled` and `review`. The first push asks for a one-line confirmation of the whole run. A later `/wa-feedback` keeps the ticket on the fast path (PR back to ready, no verifier); `/wa-validate` runs the verifier when you want one.
 
 ### `/wa-feedback #12 <notes>`
 

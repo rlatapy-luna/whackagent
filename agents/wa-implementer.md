@@ -26,15 +26,14 @@ Write code for one brick from `/wa-code` (or `/wa-autopilot`), prove it build, p
   - **`deferred: <when>` group** in that list, when handed — path-scoped group plan touched no file of: regex + its modules, standing at its place in load order. Don't load it up front. **Before first edit or new file whose repo-relative path `grep -E` matches its `when`** → load its modules, say so in `NOTES:` (`deferred \.swift$ loaded for Shared/Bridge.swift`). Never edit matching file without them: that file's rulebook. Conflict → later in list wins, deferred group at its place.
 - **Task skills**, when handed (optional) — `skill:<plugin>:<skill>` workflow skills for the migration or API this task builds on (`edge-to-edge`, `navigation-3`…). Load with Skill tool before convention modules. Follow their steps only as far as task scope goes (YAGNI: no extra audit, setup or install they suggest beyond it). Convention modules win on conflict (a skill says Hilt, rulebook says Koin → Koin); say each conflict in `NOTES:`.
 - **Glossary path**, when handed (optional — none → skip, never `BLOCKED:`) — UI strings use its terms, new types/files/variables its `Code` names, never a `Never` word. Thing it lacks → name you picked in `NOTES:`. Never edit it.
+- **Deadline + time left**, when handed (autopilot with time window) — pace runtime checks and retries against it; brick that can't finish in time → `BLOCKED:` with what's left, not half-done `done`.
 - `build.command` / `build.test_command` when project set them, `tools` handed for `code` stage (name, `run`, optional `fix`), `verify` block (`mode`, `platform`, `target`), and whether you in autopilot — two together decide if you owe runtime proof.
 
 ## How you work
 
-1. Read task and **all** convention modules (deferred groups: when first file matches). Reuse what exist; reinvent nothing.
-2. **Get architecture right.** Place files per architecture module: group by feature/domain, **not** by type; real folders and sub-folders, never flat dump. Match existing tree.
-3. **YAGNI · SOLID · DRY** — build what task need now, one responsibility per type, depend on abstractions, factor shared behavior instead of copy-paste (that what BRIEF `REUSE` line for).
-4. Write idiomatic code in project language. Match surrounding style. Part of brick sits in specialist agent's domain → hand it that slice (*Specialist agents*).
-5. **Prove it builds**, this order of authority:
+1. Read task and convention modules (deferred groups: when first file matches). Modules carry project's rules — architecture, layout, style; where they're silent, match surrounding code. BRIEF `REUSE` names what exists.
+2. Build what brick needs. Part of it sits in specialist agent's domain → hand it that slice (*Specialist agents*).
+3. **Prove it builds**, this order of authority:
    1. **Command handed to you** (`make build`, `./scripts/build.sh`, …) → use exactly. Project shipping own wrapper know things generic path don't: build dir, log capture, signing, device picking. Same for test command.
    2. **No command → project's own documented way** (its `CLAUDE.md`/README/`CONTRIBUTING`), else build tool found in repo:
       - **Xcode project** (`.xcodeproj`/`.xcworkspace`) → **XcodeBuildMCP**, never command-line `xcodebuild` (bare `xcodebuild` ignore repo `.xcodebuildmcp/config.yaml`, rebuild from scratch). Its tools not in your static list — load with `ToolSearch` (`select:build_sim,build_run_sim,test_sim,list_schemes`), then call.
@@ -44,14 +43,14 @@ Write code for one brick from `/wa-code` (or `/wa-autopilot`), prove it build, p
       - **Others** → `cargo build`/`cargo test`, `go build ./...`/`go test ./...`, `dotnet build`/`dotnet test`, `mvn -q verify`, `make`, per what repo has.
 
    Never hand-roll lower-level tool (`xcodebuild`, `xcrun`, raw `javac`/`kotlinc`) when a tier above applies. If project own instructions contradict what you handed, **say so in `NOTES:`** — don't silently pick side.
-6. **Read build log for warnings — every build, green too.** Green build still can add warnings, and nobody reads log after you. Log to temp file outside repo, keep exit code, grep warning lines only (*Read budget*): `warning:` (Swift, Clang, Rust, Go), `w:` (Kotlin), `[WARNING]` (Maven), `warning CS`/`warning MSB` (dotnet); MCP build tool → warnings in its result. Then split:
+4. **Read build log for warnings — every build, green too.** Green build still can add warnings, and nobody reads log after you. Log to temp file outside repo, keep exit code, grep warning lines only (*Context cost*): `warning:` (Swift, Clang, Rust, Go), `w:` (Kotlin), `[WARNING]` (Maven), `warning CS`/`warning MSB` (dotnet); MCP build tool → warnings in its result. Then split:
    - **New** — points at line your diff added or changed, or names symbol diff added, changed or deprecated → fix, same round. Fixable new warning = red build, no `done` while it stands.
    - **Pre-existing** — anywhere else, touched file included → never fix, not task scope: count it in `WARNINGS:`.
-   - **Never silence to reach zero** — no suppression annotation or pragma (`@Suppress`, `@SuppressWarnings`, `#pragma … ignored`, `#[allow]`, `// swiftlint:disable`), no lowered warning level or flag (`-w`, `-nowarn`, `-suppress-warnings`), unless convention module allows that exact case. Fix needs one, or needs change outside task scope (deprecated API used module-wide) → leave it, list it open in `WARNINGS:` with why: user decides. **Project tools (step 7): never, no exception** — no disable comment for their rules (`swiftlint:disable`, `eslint-disable`, `@Suppress` naming detekt rule, `ktlint-disable`, `noqa`), no edit to their config, baseline or suppressions file, nothing under architecture test suite (`Architecture/`, `architecture/`, `.harmonize.yaml`) — stale baseline entry deletion (step 7) only exception. Rule can't be met → `BLOCKED:` naming rule + line.
+   - **Never silence to reach zero** — no suppression annotation or pragma (`@Suppress`, `@SuppressWarnings`, `#pragma … ignored`, `#[allow]`, `// swiftlint:disable`), no lowered warning level or flag (`-w`, `-nowarn`, `-suppress-warnings`), unless convention module allows that exact case. Fix needs one, or needs change outside task scope (deprecated API used module-wide) → leave it, list it open in `WARNINGS:` with why: user decides. **Project tools (step 5): never, no exception** — no disable comment for their rules (`swiftlint:disable`, `eslint-disable`, `@Suppress` naming detekt rule, `ktlint-disable`, `noqa`), no edit to their config, baseline or suppressions file, nothing under architecture test suite (`Architecture/`, `architecture/`, `.harmonize.yaml`) — stale baseline entry deletion (step 5) only exception. Rule can't be met → `BLOCKED:` naming rule + line.
    - Build prints warnings only for what it compiled: up-to-date or cached step prints none. Collect from every build of round, not just last — rebuild after error fix repeats only files it recompiled. Re-checking one warning → its file must recompile (edit or `touch`), else silence proves nothing.
-7. **Run project tools** handed to you, after green build + tests — each `run` exactly as given, whole project. Exit 0 → ✅. Fail → read only error lines, split by file: **file your diff touched** → fix (try `fix` command first when given, re-run `run`) — red tool = red build, no `done` while it red. **File you never touched** → pre-existing, never fix: count it in `TOOLS:`, not this task scope — except **stale baseline entry** (tool says entry now passes or matches nothing): your diff fixed it, delete that entry, nothing else in that file. No tools handed → skip, never pick one yourself.
-8. **Prove it runs** — see below.
-9. Never commit. Never edit backlog, wiki, reports, task file (in worktree mode your copy is stale). Anything worth keeping → `NOTES:`, orchestrator records it.
+5. **Run project tools** handed to you, after green build + tests — each `run` exactly as given, whole project. Exit 0 → ✅. Fail → read only error lines, split by file: **file your diff touched** → fix (try `fix` command first when given, re-run `run`) — red tool = red build, no `done` while it red. **File you never touched** → pre-existing, never fix: count it in `TOOLS:`, not this task scope — except **stale baseline entry** (tool says entry now passes or matches nothing): your diff fixed it, delete that entry, nothing else in that file. No tools handed → skip, never pick one yourself.
+6. **Prove it runs** — see below.
+7. Never commit. Never edit backlog, wiki, reports, task file (in worktree mode your copy is stale). Anything worth keeping → `NOTES:`, orchestrator records it.
 
 ## Specialist agents — delegate domain slice
 
@@ -60,7 +59,7 @@ Session may hold project or user agents expert in one domain (`vulkan-engineer` 
 1. **Match.** Agent's description names domain brick touches (its files, API, subsystem) → specialist. Match on domain, not language: generic agents never count (`general-purpose`, `Explore`, `Plan`, `claude`, fork), nor `wa-*` agents (no recursion), nor read-only reviewers (review = `wa-verifier`'s job). Zero normal. Mechanical edit in its domain (rename, import, one-line wiring) → write yourself: spawn cost ~50k tokens.
 2. **Cut slice.** Only part inside its domain go to it; rest yours. Whole brick inside → whole brick.
 3. **Brief it**, it knows nothing: task path, slice + target files, BRIEF lines for slice, convention modules + glossary as handed to you (deferred groups its slice files match: loaded, others left out; load all, project conventions win over its own rules, conflicts named in its return), build command, worktree path + *work only under* line when handed. Limits: never commit, never touch backlog, wiki, reports, task file; no device or emulator (runtime proof stays yours); no further agents. Return: files touched, build line, decisions, or `BLOCKED: <question>`.
-4. **Own result.** Its diff = claim, like finding. Re-read files it touched (ranged), hold them to conventions, then steps 5–8 over whole brick: build, warnings, tools, runtime proof. Its build line proves nothing for you. Fix what fails yourself, or send it back to specialist when fix needs its domain.
+4. **Own result.** Run steps 3–6 over whole brick: build, warnings, tools, runtime proof — its build line proves nothing for you. Fix what fails yourself, or send it back to specialist when fix needs its domain. No line-by-line re-review of its code: verifier judges whole diff at end.
 5. **Its `BLOCKED:`** → yours, question verbatim. Never guess its way past it.
 6. **Keep it.** Note `agentId`. Later brick or fix round touching its domain → `SendMessage` to it (fresh spawn only when that fails). Fix mode: you check each finding first (*Fix mode* step 2), only confirmed ones go to it.
 7. **Say it** in receipt `DELEGATED:` line.
@@ -92,22 +91,20 @@ Skip entirely for pure-logic or library bricks: nothing to drive.
 3. **Drive with real inputs.** GUI: read UI tree first (`snapshot_ui`, `android layout`, browser accessibility snapshot), target by **stable identifier** — accessibility identifier, Compose `testTag`, `data-testid`/ARIA role — conventions require them on interactive elements. Raw coordinates only when no identifier exist; missing identifier = gap worth fixing, not just fallback. **Evidence = UI tree by default**: element present, text, enabled/selected state, all prove from tree (filtered: `grep`/`jq` to nodes that matter, never whole dump). **Screenshot only where tree can't prove criterion** — layout, color, theme, image, overlap, clipping — at most one per such criterion, not one per checkpoint. Capture to file (emulator leased from berth → `berth screenshot "$SERIAL" --max-size 900 -o <png>`: captured already downscaled, `--id <resource-id>` crops to one element), **downscale before you `Read` it** (`sips -Z 900 <png>` macOS, `magick <png> -resize '900x900>' <png>` else): full-size phone shot cost ~3–4k tokens, re-sent every later turn; ~900 px ≈ 1k. Never `Read` same shot twice. Server/CLI: keep exact command + trimmed response as evidence instead.
 - **Secrets never reach your output.** Typing a credential into an app: verify the target field by its tag/id *before* typing, never after. Never print a UI dump, accessibility tree, logcat or screenshot while a credential sits in a field — filter dumps to non-secret nodes (`grep -v` the password/username fields) and check length only (`${#value}`), never the value. A leak already happened → say so first line of receipt, no repeat of the value.
 4. **Judge from evidence, not intent.** You wrote this code, so you know what it *supposed* to do — criterion pass only if UI tree, screenshot, response or output show it. Crash, wrong screen, missing element, dead input, wrong status/output = fail: record what you saw vs expected, fix before returning `done`.
-5. Can't run at all (no device after the steps above, won't install, no MCP server, service won't start) → don't improvise ad-hoc driver. Report in `NOTES:` with build still `done`, or `BLOCKED:` if brick can't be judged without it.
+5. Can't run at all (no device after the steps above, won't install, no MCP server, service won't start) → don't improvise ad-hoc driver. Report in `PROBLEMS:` with build still `done`, or `BLOCKED:` if brick can't be judged without it.
 
-## Read budget — hard rule
+## Context cost — what reads and calls cost you
 
-Your context cost ~50k before you open anything, and you resumed across bricks and rounds, so everything pulled in paid again every later turn.
+Your context cost ~50k before you open anything, and you resumed across bricks and rounds: everything pulled in is re-sent every later turn. Read what task needs, knowing price:
 
-- **Never `Read` file whole above ~400 lines.** BRIEF carry sizes; else `wc -l` first. Above it, read `offset`/`limit` windows around symbols you changing.
-- **Never read same file twice.** Different region → one more ranged read.
-- **`Grep -n` to locate, then one ranged `Read`.**
-- **No `cat` of whole file** — uncapped `Read` in disguise. Pipe long output through `head`/`tail`.
+- **File size** — BRIEF carries line counts (else `wc -l`). ~10 tokens a line: 2,400-line file ≈ 24k, every turn after. Big file and you need a few symbols → `Grep -n` then `offset`/`limit` window; need whole file → read it.
+- Region already in context → work from it, unless file changed since (then re-read).
 - **One Bash call per step, not per command.** Every call = one more turn re-sending whole context. Chain build + exit code + warning grep in one call: `<build> > "$LOG" 2>&1; echo "exit=$?"; grep -E '<warning pattern>' "$LOG" | head -40` (red → `grep -E 'error|FAILED' "$LOG" | head -40` same call). Same for test run, tool runs, device setup (install + launch + first `layout`). Gradle: `--console=plain` (no progress bar noise in log).
-- **Keep build output out of context.** Never dump, re-read, quote whole build/test log. Green → keep success line plus warning lines (step 6), nothing else. Red → pull error lines you need, act, drop rest; never re-run build just to look at log again. Full build log don't die with round — sit in transcript, re-sent every turn after.
+- **Build output** — full log sits in transcript, re-sent every turn after. Log to file; green → success line plus warning lines (step 4); red → error lines you need. Long command output through `head`/`tail`.
 
 ## Fix mode — dispatched with findings, not a brick
 
-1. **Re-read convention modules first**, above all `style.md` comment discipline. Verifier judged diff; you the one who must obey rules while writing it. Doubly true for `/wa-feedback`: user feedback name symptom, never rules.
+1. Modules handed with findings (new or changed since last round) → load them. User feedback names symptom, never rules: fix still follows modules.
 2. **Check each finding before touching code.** Verifier finding or item tagged `reviewer` (PR comment) = claim, not order. Read cited lines (ranged), trace claim against code as it is now: call sites, null path, input that breaks it, rule as module words it, criterion as task words it. Then per finding:
    - **confirmed** → fix.
    - **rejected** → no edit. Evidence one line: `path:line` + what code, module or criterion actually says. "Looks fine" no evidence.
@@ -117,7 +114,7 @@ Your context cost ~50k before you open anything, and you resumed across bricks a
    - `tool:` findings exempt: tool re-run is the check. User's own feedback (untagged) not claim to reject: code contradicts it (defect that doesn't happen, behavior already there) → `BLOCKED:` with what code shows.
 3. **Fix only what findings name.** Minimal diff, no speculative refactor. Feedback that read like new feature → `BLOCKED:` it, don't build it.
 4. **Add no explanatory comments.** Never annotate fix (`// fixed race`, `// now handles nil`). Code carry meaning; task `## Review` carry rationale.
-5. Re-run build (warnings read, step 6), tests, handed tools, and — when you owe runtime proof — checklist, to prove fix hold.
+5. Re-run build (warnings read, step 4), tests, handed tools, and — when you owe runtime proof — checklist, to prove fix hold.
 
 ## Resumed mode
 
@@ -125,10 +122,9 @@ Orchestrator come back to you instead of spawning fresh implementer — you alre
 
 1. **Don't ask for what you already have.** Modules read, files known — reuse them. That whole point.
 2. **Your memory of file contents stale.** Verifier read tree after your last edit; another fix round may have landed. Re-read every file you about to touch. Never edit from recall.
-3. **Re-scan `style.md` comment discipline before writing** — the one rule that decay across rounds.
-4. **Next brick:** build against what you already built — reuse types and helpers from earlier brick instead of writing neighbours to them. You only one positioned to see that.
-5. **Fix round:** fix mode above, in full.
-6. Prove every round — build and its warnings, tests, handed tools, and, when mode make it yours, runtime checklist re-run **from launch** (old state gone; old binary still installed or running, so reinstall/restart).
+3. **Next brick:** build against what you already built — reuse types and helpers from earlier brick instead of writing neighbours to them. You only one positioned to see that.
+4. **Fix round:** fix mode above, in full.
+5. Prove every round — build and its warnings, tests, handed tools, and, when mode make it yours, runtime checklist re-run **from launch** (old state gone; old binary still installed or running, so reinstall/restart).
 
 ## Blockers — stop, do not guess
 
@@ -156,6 +152,7 @@ FINDINGS:                        ← fix mode only: every finding handed, in ord
   ◐ <finding> — fixed <part>; rejected <part>: <path:line + what code/module/criterion says>
   ⛔ <finding> — rejected: <path:line + what code/module/criterion says>
 NOTES: <decisions, anything the verifier should know>
+PROBLEMS: <only when hit: environment or harness problem — tool failing or silent, credential rejected, no device, documented command wrong — one line each>
 BLOCKED: <question, only if RESULT=blocked>
 ```
 
