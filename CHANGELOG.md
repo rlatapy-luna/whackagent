@@ -9,6 +9,8 @@ All notable changes to whackagent are listed here, newest first. The format foll
 - Agents now report problems with the environment (a tool that fails silently, a rejected credential, no device, a documented command that is wrong) on a `PROBLEMS:` line. Skills log them in `{reports}/problems.md` and show them on the report card; `/wa-autopilot` lists the run's problems in its final report.
 - `/wa-autopilot` takes a time window (`until 7:00`, `for 3h`): it shows elapsed and remaining time at each wave, passes the deadline to its implementers, and starts no wave it can't finish. It also states which early stops to avoid and which approvals stay yours even unattended.
 
+- `review.keep_patches` (default `false`): `/wa-validate` saves each review round's base commit and diff to `{reports}/reviews/`, so past reviews can be replayed exactly in evals of the harness.
+
 ### Changed
 
 - `/wa-code`, `/wa-feedback`, `/wa-validate` and `/wa-fast` now write code in the session when the change fits its context, and delegate to `wa-implementer` only when an isolated context pays (many files, long build logs, a device to drive). Conventions, build checks and the final verifier apply either way. `review.inline_micro_fixes: false` still sends every change through the implementer. The fixed micro-fix size limits and the `inline` hunk tags are gone.

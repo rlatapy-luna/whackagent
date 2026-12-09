@@ -210,6 +210,7 @@ pr:
 | `primary_language` | `generic` | Picks the convention pack: `swift`, `kotlin`, `typescript`, or `generic` for anything else |
 | `review.inline_micro_fixes` | `true` | `/wa-code`, `/wa-feedback`, `/wa-validate` and `/wa-fast` may write code in the session when the change fits its context, instead of spawning the implementer. `false` sends every change through the implementer |
 | `review.public_doc` | `true` | The verifier requires doc comments on public API |
+| `review.keep_patches` | `false` | `/wa-validate` saves each review round's base commit and diff to `{reports}/reviews/` (gitignored), so a past review can be replayed exactly when you evaluate changes to the harness |
 | `build.test_command` | `""` | Test command; empty uses the build tool's own test task |
 | `verify.target` | `local` | Where the runtime check runs: `simulator`, `emulator`, `device`, `browser` or `local` |
 | `branch.checkout_next` | `true` | After `/wa-close`, check out the next task's branch (with `branch.per_task` and `commit.auto_commit_after_validation`) |

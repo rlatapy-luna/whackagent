@@ -77,6 +77,9 @@ review:
                                # verifier apply either way.
                                # false → every change go through implementer, whatever size.
   autofix: true                # code step verify phase re-dispatch implementer until clean
+  keep_patches: false          # validate step save each verifier round's input: base commit +
+                               # diff, to {reports}/reviews/ (gitignored). Exact replay of past
+                               # reviews, for evals of the harness. false → nothing saved.
   public_doc: true             # require doc on public API — flip false per company
   modules: [generic.md]        # what single verifier load before judging. Setup write
                                # only relevant ones: UI module (swiftui.md, compose.md)
