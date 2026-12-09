@@ -132,4 +132,5 @@ SHOTS:
 SKIPPED: <screen or component · state — reason>
 FAILED: <what — one line>
 NOTES: <only when worth saying: runner fallback and why, views previewed because not in app yet>
+PROBLEMS: <only when hit: environment problem — no device, tool failing or silent, build wrapper broken — one line each>
 ```

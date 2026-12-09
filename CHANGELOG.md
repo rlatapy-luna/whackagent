@@ -4,6 +4,22 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Agents now report problems with the environment (a tool that fails silently, a rejected credential, no device, a documented command that is wrong) on a `PROBLEMS:` line. Skills log them in `{reports}/problems.md` and show them on the report card; `/wa-autopilot` lists the run's problems in its final report.
+- `/wa-autopilot` takes a time window (`until 7:00`, `for 3h`): it shows elapsed and remaining time at each wave, passes the deadline to its implementers, and starts no wave it can't finish. It also states which early stops to avoid and which approvals stay yours even unattended.
+
+### Changed
+
+- `/wa-code`, `/wa-feedback`, `/wa-validate` and `/wa-fast` now write code in the session when the change fits its context, and delegate to `wa-implementer` only when an isolated context pays (many files, long build logs, a device to drive). Conventions, build checks and the final verifier apply either way. `review.inline_micro_fixes: false` still sends every change through the implementer. The fixed micro-fix size limits and the `inline` hunk tags are gone.
+- The verifier runs at high effort (`effort: high`) instead of being told to judge harder. It no longer sweeps its lenses in a forced order, and skills no longer send it back for a missing lens: a lens it didn't cover is named in the report as not reviewed.
+- The implementer and verifier get read costs as signals (file sizes, what a re-sent read costs) instead of a hard 400-line read cap. The implementer no longer re-reads the convention modules every round: build, tools and the final verifier check its work.
+- Skills call the session-name tool only when a board claim doesn't already name the session.
+
+### Deprecated
+
+- `review.when: each_round`. It is still honored, but `/wa-setup` no longer offers it: reviewing code that is still moving costs a verifier round per note and adds little to the final review at `/wa-validate`.
+
 ## [4.11.0] - 2026-12-09
 
 ### Changed
