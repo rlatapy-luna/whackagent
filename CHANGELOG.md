@@ -14,7 +14,6 @@ All notable changes to whackagent are listed here, newest first. The format foll
 - `/wa-code`, `/wa-feedback`, `/wa-validate` and `/wa-fast` now write code in the session when the change fits its context, and delegate to `wa-implementer` only when an isolated context pays (many files, long build logs, a device to drive). Conventions, build checks and the final verifier apply either way. `review.inline_micro_fixes: false` still sends every change through the implementer. The fixed micro-fix size limits and the `inline` hunk tags are gone.
 - The verifier runs at high effort (`effort: high`) instead of being told to judge harder. It no longer sweeps its lenses in a forced order, and skills no longer send it back for a missing lens: a lens it didn't cover is named in the report as not reviewed.
 - The implementer and verifier get read costs as signals (file sizes, what a re-sent read costs) instead of a hard 400-line read cap. The implementer no longer re-reads the convention modules every round: build, tools and the final verifier check its work.
-- Skills call the session-name tool only when a board claim doesn't already name the session.
 
 ### Deprecated
 
