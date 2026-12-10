@@ -114,21 +114,18 @@ review:
                                #     - when: '\.swift$|iosApp/'
                                #       modules: [skill:lunabee-ios:ios-development, swift/style.md]
                                # No group → every module, every spawn (old behavior).
-  focus: []                    # FOCUSED reviewers — topic the single verifier keep missing
+  focus: []                    # TOPIC passes — topic the single verifier keep missing
                                # (concurrency, recomposition…): long rulebook dilute attention.
-                               # Verifier spawns one per entry, own context, that topic only,
-                               # its own modules only, ONLY when `when` regex match diff's
-                               # changed lines or file paths, then leave topic to it and merge
-                               # its findings. Session's specialist reviewer agents for domain
-                               # diff touches spawned too, no entry needed (same topic as entry
-                               # → agent replaces it). ~50k tokens per spawn — list only topics
-                               # worth it. Entry:
+                               # Verifier loads entry's modules itself, one extra pass on that
+                               # topic only, ONLY when `when` regex match diff's changed lines or
+                               # file paths. Session's review checklist skills for domain diff
+                               # touches get a pass too, no entry needed. No extra agent. Entry:
                                #   - name: concurrency      # topic = finding tag
                                #     modules: [skill:lunabee-android:kotlin-concurrency-review]
                                #     when: 'suspend |Flow\b|launch|Dispatchers|Mutex'
                                # `modules` resolve like `modules` above, path-scoped groups
                                # included (reference/paths.md).
-                               # [] → no topic reviewers; specialist agents still spawned.
+                               # [] → no topic passes; session checklist skills still run.
 
 build:                         # how THIS project build — project win over plugin default
   command: ""                  # e.g. "make build", "./scripts/build.sh", "./gradlew assembleDebug".
