@@ -1,6 +1,6 @@
 ---
 name: wa-code
-description: Run the full coding pipeline for a task — plan, code, verify, report — orchestrating isolated subagents.
+description: Implement one backlog task end to end — plan, code through the wa-implementer agent, build + tests re-run, report card — so the user can test it; review waits for /wa-validate. Use for '/wa-code 3', 'code #12', 'implement / build / start task X', 'work on the next grilled task'. Not for notes on delivered code (wa-feedback) or a one-shot untracked change (wa-fast).
 model: opus
 ---
 
@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/reference/`: `voice.md` `paths.md` `session-name.md`
 
 Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms stay English.
 
-Two subagents: one `wa-implementer`, one `wa-verifier`. Each may spawn its own specialists (implementer: domain agents; verifier: focused reviewers, step 3) and answers for them: you talk to two. **Spawn each once, keep alive** — later rounds = `SendMessage` to `agentId`, never fresh spawn. Isolated agent costs ~50k tokens context before reading line; resuming costs delta.
+Two subagents: one `wa-implementer`, one `wa-verifier`. Neither spawns agents of its own: verifier loads topic checklists itself (step 3). **Spawn each once, keep alive** — later rounds = `SendMessage` to `agentId`, never fresh spawn. Isolated agent costs ~50k tokens context before reading line; resuming costs delta.
 
 Read `.lunabee/agents/config.md` and `{tasks}/<slug>.md` first. `{…}` paths from config `paths:` block — see **reference/paths.md**.
 
@@ -55,7 +55,7 @@ Set task `status: in-progress` (reflect in `{backlog}`). GitHub provider → ste
 
 Read task and its `## Context / Decisions`. Then **one exploration pass — here, once, for everybody.**
 
-Targeted Grep/Glob over task neighborhood: related code, callers, layer boundaries, what already does part of job. Write **BRIEF** — every subagent gets it verbatim instead of re-deriving same map six times:
+Targeted Grep/Glob over task neighborhood: related code, callers, layer boundaries, what already does part of job. Write **BRIEF** — implementer gets it verbatim instead of re-deriving same map. Never verifier: it judges change black-box, not through plan's map of it.
 
 ```
 BRIEF
@@ -94,8 +94,10 @@ Local provider → `comment` is no-op, nothing to do. Later round re-plans brick
 - **Bricks 2..n** — `SendMessage` that id next brick **alone**. No modules, no BRIEF, no task path: it holds them. It built brick 1 too, so know what to reuse — DRY stop being rule it must rediscover.
 
 Receipts:
-- `RESULT: done` → record files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. `DELEGATED:` line (specialist agent it handed slice to) recorded as is.
+- `RESULT: done` → record files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. 
 - `RESULT: blocked` → **stop and ask** the `BLOCKED:` question. Dispatch nothing further until resolved.
+
+**Check receipts.** Receipt = claim, never proof. After last brick's `done`, before any `build ✅` / `tests ✅` lands in `## Implementation` or card — **you** run, one Bash call in main loop: `build.command` + `build.test_command` (none set → tool receipt's `BUILD:` names), exit codes + warning grep (**wa-implementer → How you work**, warnings step), plus `git diff --stat` + `git status --short` against receipt `FILES:`. Record your run, not its lines. Red, new warning or file mismatch → `SendMessage` implementer failing lines, once, re-run; still red → card says `build ❌` / `tests ❌` + failing lines, never ✅.
 
 **Runtime proof — `verify.mode` decides, and here you attended:**
 - `always` → implementer exercises what it built (app, web, server, CLI — per `verify.platform`) after green build; holds build session, so proof cost it almost nothing. Its `CHECKS:` lines land in `## Verification`.
@@ -110,20 +112,20 @@ Why it wait: feature not feature until user say so. Reviewing now review code th
 
 All bricks green → spawn **one `wa-verifier`**. Note its `agentId`.
 
-**Hand it change, not repo.** It gets: modules (`review.modules` per **reference/paths.md**, path-scoped groups matched against diff's changed files, echo line in `## Review`), changed-file list **with diff hunks inline** (worktree mode: diffed in the worktree), BRIEF, task path, toggles (`review.public_doc`, `lint` and `archtest` when ≠ `none`). It judges diff — don't hunt for what moved.
+**Hand it change, not repo.** It gets: modules (`review.modules` per **reference/paths.md**, path-scoped groups matched against diff's changed files, echo line in `## Review`), changed-file list with line counts (`wc -l`) **and diff hunks inline** (worktree mode: diffed in the worktree), task path (acceptance criteria), toggles — **never BRIEF**: verifier judges diff black-box, not through author's map of it (`review.public_doc`, `lint` and `archtest` when ≠ `none`). It judges diff — don't hunt for what moved.
 Plus glossary path when step 2 passed one.
 
-**Focused reviewers** — topics single pass keep missing, long rulebook dilute attention. **Verifier spawns them itself**: session's specialist reviewer agents for domains diff touches first, then one focused `wa-verifier` per `review.focus` entry whose `when` match diff and no specialist covers (specialist on same topic replaces it). It merges their findings into its receipt, resumes them on later rounds. You hand `topics:` = `review.focus` entries, `modules` resolved per **reference/paths.md** (path-scoped against same files), `when` as is. Empty or no key → hand nothing; it may still spawn specialist agents.
+**Topic passes** — topics single sweep keep missing, long rulebook dilute attention. **Verifier loads their checklists itself**, one extra pass each in own context, no agents: each `review.focus` entry whose `when` match diff, plus session's review checklist skills for domains diff touches. You hand `topics:` = `review.focus` entries, `modules` resolved per **reference/paths.md** (path-scoped against same files), `when` as is. Empty or no key → hand nothing; it may still run session checklist skills.
 
 Then:
-1. **Read `LENSES:` line** — `style`, `elegance`, `structure`, `correctness`, all four ✓, plus one entry per topic it spawned. Lens missing = part of review didn't happen: send back for that lens alone before doing anything with findings. Topic `✗` → say it in report, don't loop on it.
-2. **Order** findings by severity (arrive merged, lens- or topic-tagged; keep tags). `DROPPED:` lines go to `## Review` as is.
+1. **Read `LENSES:` line** — `style`, `elegance`, `structure`, `correctness`, all four ✓, plus one entry per topic pass it ran. Lens missing = part of review didn't happen: send back for that lens alone before doing anything with findings. Topic `✗` → say it in report, don't loop on it.
+2. **Order** findings by severity (lens- or topic-tagged; keep tags).
 3. **Autofix** (`review.autofix: true`) → `SendMessage` implementer all findings in one batch, then re-verify. Findings = claims (**reference/findings.md**): implementer checks each before fixing, its `FINDINGS:` block says fixed or rejected with evidence. Rejected → back to verifier next round; disputed → out of loop, to user. Loop until clean or no progress, **cap 3 rounds**. Not converging → stop, show what left. `BLOCKED:` → stop and ask.
 4. Record final findings + what autofix changed + withdrawn and disputed findings in `## Review`.
 
 **Resuming, rounds 2+** — `SendMessage`, never respawn:
 - **Implementer** → findings, nothing else (held ones with verifier's new evidence).
-- **Verifier** → fix diff hunks (fix touched file of path-scoped group not handed yet → its modules too, **reference/paths.md**) **plus its previous findings**, implementer's rejections with their evidence, ask it to re-state every one as *fixed*, *still open* or *withdrawn* before hunting new ones. Topic findings included: it routes them to its focused reviewers.
+- **Verifier** → fix diff hunks (fix touched file of path-scoped group not handed yet → its modules too, **reference/paths.md**) **plus its previous findings**, implementer's rejections with their evidence, ask it to re-state every one as *fixed*, *still open* or *withdrawn* before hunting new ones. Topic findings included.
 - **Always say it:** *"files changed since your last turn — re-read the ones listed; your memory of their content is stale."*
 - Past 3-round cap, respawn fresh: transcript full of build logs outweigh re-read it saves.
 
@@ -170,7 +172,7 @@ build ✅ · tests ✅ · run ✅ · review → /wa-validate
 - **Done** — what changes for the user, key file as short ref. **5 bullets max.** Full file list only in saved report.
 - **To test** — checklist: acceptance criteria agent did **not** prove, plus regression zones the diff touches. Agent proved everything → `nothing required` + one optional smoke test. Never empty silently.
 - **✅ verified by agent** — one line, criteria the runtime check proved (+ screenshot path or command). Omit when nothing proven.
-- **Status line** — build · tests · tools (only when `code`-stage tools configured) · run (`✅` / `yours`) · review (`clean` / `→ /wa-validate`). Never claim check nobody ran. `build ✅` = compiled, no new warning; open new ones → `build ⚠️ <n> new warnings`. Screenshots upload failed (**reference/code-github.md**, *Upload exit checked*) → `⚠️ screenshots upload failed: <error>` line right under it.
+- **Status line** — build · tests · tools (only when `code`-stage tools configured) · run (`✅` / `yours`) · review (`clean` / `→ /wa-validate`). Never claim check nobody ran: build + tests = your own run (step 2, *Check receipts*), not receipt's line. `build ✅` = compiled, no new warning; open new ones → `build ⚠️ <n> new warnings`. Screenshots upload failed (**reference/code-github.md**, *Upload exit checked*) → `⚠️ screenshots upload failed: <error>` line right under it.
 - **📍 Where line** — where user tests, after status line. Main checkout → `📍 you're on <branch>` (`git branch --show-current` at report time). Worktree mode → `📍 test in <worktree> (<branch>)`. Test branch built → its line instead, plus its `⚠️` lines (**reference/test-branch.md**, *Where line*).
 - Headings follow `discussion_language` (translated when not `en`).
 

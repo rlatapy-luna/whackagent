@@ -4,6 +4,16 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.11.0] - 2026-12-09
+
+### Changed
+
+- **Breaking:** the verifier no longer spawns reviewer agents. For each matching `review.focus` entry, and for each review checklist skill in your session that covers what the diff touches (the Lunabee plugin's `kotlin-concurrency-review`, `compose-recomposition-review`), it loads the checklist itself and runs one extra pass on that topic after its four lenses. Same findings on our eval's planted concurrency and recomposition bugs, 30–40% cheaper per review. `DROPPED:` lines are gone from `## Review`; focus-mode verifiers and specialist reviewer agents are no longer started.
+- The verifier now judges the change black-box: it gets the diff, the task, the conventions and a line-counted file list, no longer the plan's BRIEF.
+- **Breaking:** the implementer no longer hands a slice to a specialist agent (`vulkan-engineer`…). It loads the matching domain skill (`vulkan-backend`, `metal-backend`, `web-native`…) and writes that part itself. The `DELEGATED:` line is gone from `## Implementation`.
+- `/wa-code`, `/wa-validate`, `/wa-fast` and `/wa-autopilot` re-run the build and tests themselves and check `git diff --stat` against the files the implementer listed before writing `build ✅`, setting `validated` or marking an autopilot PR ready. A red build or test run is a 🔴 finding at `/wa-validate` and is never accepted away.
+- `/wa-code` and `/wa-feedback` descriptions now say what they do today and when to pick them.
+
 ## [4.10.0] - 2026-12-08
 
 ### Added
