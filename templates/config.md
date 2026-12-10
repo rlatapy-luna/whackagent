@@ -64,18 +64,22 @@ review:
                                #     match spec, and THAT fire review over whole diff (code + every
                                #     feedback round). Coding and feedback round stay fast; nothing
                                #     reviewed while still moving.
-                               #   each_round — also after code step and after every feedback step fix.
-                               #     Catch drift earlier, cost verifier round each time. validate step
-                               #     still run final pass.
+                               #   each_round — DEPRECATED, still honored: also after code step and
+                               #     after every feedback step fix. Review of work still moving cost
+                               #     verifier round each time, catch little final pass miss. validate
+                               #     step still run final pass.
                                # Either way no task close unreviewed — close step refuse task the
                                # verifier never saw. autopilot ignore this key: it always run
                                # validate step itself after green runtime check.
-  inline_micro_fixes: true     # feedback step may apply MICRO-fix itself instead of spawn
-                               # implementer (~50k tokens context for one-liner). Bounded: ≤2 files,
-                               # ≤~20 lines, no new file/type/folder, no layer or public-API change.
-                               # Bigger, or any doubt → implementer.
+  inline_micro_fixes: true     # code, feedback and validate steps may write code themselves when
+                               # change fits their context, instead of spawn implementer (~50k
+                               # tokens context before it read line). Convention modules, build and
+                               # verifier apply either way.
                                # false → every change go through implementer, whatever size.
   autofix: true                # code step verify phase re-dispatch implementer until clean
+  keep_patches: false          # validate step save each verifier round's input: base commit +
+                               # diff, to {reports}/reviews/ (gitignored). Exact replay of past
+                               # reviews, for evals of the harness. false → nothing saved.
   public_doc: true             # require doc on public API — flip false per company
   modules: [generic.md]        # what single verifier load before judging. Setup write
                                # only relevant ones: UI module (swiftui.md, compose.md)

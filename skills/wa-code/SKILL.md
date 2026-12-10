@@ -1,18 +1,18 @@
 ---
 name: wa-code
-description: Implement one backlog task end to end — plan, code through the wa-implementer agent, build + tests re-run, report card — so the user can test it; review waits for /wa-validate. Use for '/wa-code 3', 'code #12', 'implement / build / start task X', 'work on the next grilled task'. Not for notes on delivered code (wa-feedback) or a one-shot untracked change (wa-fast).
+description: Implement one backlog task end to end — plan, code in session or through the wa-implementer agent, build + tests re-run, report card — so the user can test it; review waits for /wa-validate. Use for '/wa-code 3', 'code #12', 'implement / build / start task X', 'work on the next grilled task'. Not for notes on delivered code (wa-feedback) or a one-shot untracked change (wa-fast).
 model: opus
 ---
 
 # /wa-code
 
-You **PM**. Plan and dispatch, never write code. One task: **plan → code → verify → report**.
+You own task end to end: **plan → code → verify → report**. Code it yourself or delegate to `wa-implementer` — your call, per *2. Code*.
 
-Read `${CLAUDE_PLUGIN_ROOT}/reference/`: `voice.md` `paths.md` `session-name.md` `display.md` `blockers.md` · `review.when: each_round` → + `findings.md` · `branch.worktree: true` → + `worktrees.md` · `backlog.provider` ≠ `local` → + `code-github.md` `pull-requests.md` `commits.md` · `backlog.provider` ≠ `local` + `pr.how_it_works: true` → + `how-it-works.md` · `backlog.provider: github` → + `board-github.md` · `backlog.provider: plane` → + `board-plane.md` · `branch.tracks` non-empty → + `tracks.md` · `branch.test_branch: true` → + `test-branch.md`. File already read this session, still in context (earlier skill run, no compaction since) → don't read again.
+Read `${CLAUDE_PLUGIN_ROOT}/reference/`: `voice.md` `paths.md` `session-name.md` `display.md` `blockers.md` `problems.md` · `review.when: each_round` → + `findings.md` · `branch.worktree: true` → + `worktrees.md` · `backlog.provider` ≠ `local` → + `code-github.md` `pull-requests.md` `commits.md` · `backlog.provider` ≠ `local` + `pr.how_it_works: true` → + `how-it-works.md` · `backlog.provider: github` → + `board-github.md` · `backlog.provider: plane` → + `board-plane.md` · `branch.tracks` non-empty → + `tracks.md` · `branch.test_branch: true` → + `test-branch.md`. File already read this session, still in context (earlier skill run, no compaction since) → don't read again.
 
 Wording (screen + reports): **reference/voice.md** — telegraphic, tech terms stay English.
 
-Two subagents: one `wa-implementer`, one `wa-verifier`. Neither spawns agents of its own: verifier loads topic checklists itself (step 3). **Spawn each once, keep alive** — later rounds = `SendMessage` to `agentId`, never fresh spawn. Isolated agent costs ~50k tokens context before reading line; resuming costs delta.
+Subagents: `wa-verifier` always (fresh-context final check, step 3), `wa-implementer` when you delegate coding (step 2). Neither spawns agents of its own: verifier loads topic checklists itself (step 3). Spawned one → keep alive: later rounds = `SendMessage` to `agentId`. Isolated agent costs ~50k tokens context before reading line; resuming costs delta.
 
 Read `.lunabee/agents/config.md` and `{tasks}/<slug>.md` first. `{…}` paths from config `paths:` block — see **reference/paths.md**.
 
@@ -53,9 +53,9 @@ Set task `status: in-progress` (reflect in `{backlog}`). GitHub provider → ste
 
 ## 1. Plan
 
-Read task and its `## Context / Decisions`. Then **one exploration pass — here, once, for everybody.**
+Read task and its `## Context / Decisions`. Explore task neighborhood: related code, callers, layer boundaries, what already does part of job.
 
-Targeted Grep/Glob over task neighborhood: related code, callers, layer boundaries, what already does part of job. Write **BRIEF** — implementer gets it verbatim instead of re-deriving same map. Never verifier: it judges change black-box, not through plan's map of it.
+**Delegating** (step 2) → write exploration down as **BRIEF**, handed verbatim to implementer so it doesn't redo it. Never to verifier: it judges change black-box, not through plan's map of it. Coding yourself → no BRIEF, exploration already in your context. Shape:
 
 ```
 BRIEF
@@ -67,7 +67,7 @@ LAYOUT: <target files/folders to create, per the architecture module>
 GAPS: <what you couldn't resolve — the only thing subagents explore themselves>
 ```
 
-Line counts not decoration: subagents run hard read budget (no whole-file `Read` above ~400 lines), sizes let them respect it without opening file to find size. Over threshold, name ranges that matter — 11k-token read become 500.
+Line counts = cost signal: reader sees what whole-file read costs before opening it (~10 tokens a line, re-sent every later turn of resumed agent). Big file → name ranges that matter: 11k-token read become 500.
 
 **Task skills** — scan session's skill list for workflow skills covering the migration, upgrade or API this task builds on (`edge-to-edge`, `navigation-3`, `agp-9-upgrade`, a payment SDK integration…). Match on what the task does, not on its language: rulebooks (`review.modules`, `review.focus`) and skills that would fit any task never count. Zero is normal, two at most. Echo `skills: android-skills:edge-to-edge (insets migration)`, or nothing when none.
 
@@ -86,7 +86,12 @@ Local provider → `comment` is no-op, nothing to do. Later round re-plans brick
 
 ## 2. Code
 
-**One implementer for whole task**, bricks fed one at a time (sequential — builds collide otherwise).
+**Yourself or implementer — judge by context, not habit.**
+- **Yourself** when task fits your context: few files, build output short, you already hold neighborhood from step 1. No ~50k spawn, no second read of same files. Work exactly as **wa-implementer → How you work** says (convention modules loaded per **reference/paths.md**, build, new warnings, `code`-stage tools, runtime proof per `verify.mode`); record same receipt lines in `## Implementation`. Domain a session skill covers → load it yourself, as implementer would (**wa-implementer → How you work**).
+- **Implementer** when its own context pays: many files or bricks, long build/test logs, device driving, or slice better kept out of your thread so later rounds stay cheap. `review.inline_micro_fixes: false` in config → implementer always.
+- Echo choice once: `code: yourself (2 files)` or `code: implementer (4 bricks, device check)`. Can switch mid-task (task grew → hand rest to implementer with BRIEF).
+
+Delegating → **one implementer for whole task**, bricks fed one at a time (sequential — builds collide otherwise):
 
 - **Brick 1** — spawn `wa-implementer`, **note `agentId`**. Pass: task path, BRIEF, brick + target files/folders, task skills (step 1, as `skill:<plugin>:<skill>`, only when any), modules (`review.modules` per **reference/paths.md**: path-scoped groups matched against plan — BRIEF `FILES` + `LAYOUT` + every brick's targets — unmatched ones handed `deferred:`, echo line in `## Implementation`), test plan, `build.command` / `build.test_command` when config sets them (it never reads config — hand it commands), `tools` entries whose `when` holds `code` (name, `run`, `fix`), `verify` block **including `mode`** (it never reads config — say plainly whether it owes runtime proof), `autopilot: false`. Worktree mode → plus worktree path and its *work only under* line (**reference/worktrees.md**).
 - **Glossary** — `{wiki}/glossary.md` exists → brick 1 also gets its path (step 3 verifier too). Absent → nothing passed.
@@ -94,12 +99,12 @@ Local provider → `comment` is no-op, nothing to do. Later round re-plans brick
 - **Bricks 2..n** — `SendMessage` that id next brick **alone**. No modules, no BRIEF, no task path: it holds them. It built brick 1 too, so know what to reuse — DRY stop being rule it must rediscover.
 
 Receipts:
-- `RESULT: done` → record files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. 
+- `RESULT: done` → record files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. `PROBLEMS:` line → **reference/problems.md**.
 - `RESULT: blocked` → **stop and ask** the `BLOCKED:` question. Dispatch nothing further until resolved.
 
-**Check receipts.** Receipt = claim, never proof. After last brick's `done`, before any `build ✅` / `tests ✅` lands in `## Implementation` or card — **you** run, one Bash call in main loop: `build.command` + `build.test_command` (none set → tool receipt's `BUILD:` names), exit codes + warning grep (**wa-implementer → How you work**, warnings step), plus `git diff --stat` + `git status --short` against receipt `FILES:`. Record your run, not its lines. Red, new warning or file mismatch → `SendMessage` implementer failing lines, once, re-run; still red → card says `build ❌` / `tests ❌` + failing lines, never ✅.
+**Check receipts** (delegated). Receipt = claim, never proof. After last brick's `done`, before any `build ✅` / `tests ✅` lands in `## Implementation` or card — **you** run, one Bash call in main loop: `build.command` + `build.test_command` (none set → tool receipt's `BUILD:` names), exit codes + warning grep (**wa-implementer → How you work**, warnings step), plus `git diff --stat` + `git status --short` against receipt `FILES:`. Record your run, not its lines. Red, new warning or file mismatch → `SendMessage` implementer failing lines, once, re-run; still red → card says `build ❌` / `tests ❌` + failing lines, never ✅.
 
-**Runtime proof — `verify.mode` decides, and here you attended:**
+**Runtime proof — `verify.mode` decides, and here you attended** (coding yourself → "implementer" below = you):
 - `always` → implementer exercises what it built (app, web, server, CLI — per `verify.platform`) after green build; holds build session, so proof cost it almost nothing. Its `CHECKS:` lines land in `## Verification`.
 - `autopilot` (default) or `off` → **it doesn't.** You at keyboard: build + tests are receipt, and **you** validate by testing app. Say it in report — `run: yours` — so nobody mistake unrun app for passing one. Write that in `## Verification` too: *"manual validation — not run by agent"*.
 - Either way implementer may launch app **because it needs to** (reproduce bug, judge layout) — lands in its `NOTES:`, not `CHECKS:`, and don't turn into proof pass.
@@ -118,15 +123,15 @@ Plus glossary path when step 2 passed one.
 **Topic passes** — topics single sweep keep missing, long rulebook dilute attention. **Verifier loads their checklists itself**, one extra pass each in own context, no agents: each `review.focus` entry whose `when` match diff, plus session's review checklist skills for domains diff touches. You hand `topics:` = `review.focus` entries, `modules` resolved per **reference/paths.md** (path-scoped against same files), `when` as is. Empty or no key → hand nothing; it may still run session checklist skills.
 
 Then:
-1. **Read `LENSES:` line** — `style`, `elegance`, `structure`, `correctness`, all four ✓, plus one entry per topic pass it ran. Lens missing = part of review didn't happen: send back for that lens alone before doing anything with findings. Topic `✗` → say it in report, don't loop on it.
+1. **`LENSES:` line** = what review covered. Lens or topic missing or `✗` → name it in report and `## Review` as not reviewed; no re-dispatch.
 2. **Order** findings by severity (lens- or topic-tagged; keep tags).
-3. **Autofix** (`review.autofix: true`) → `SendMessage` implementer all findings in one batch, then re-verify. Findings = claims (**reference/findings.md**): implementer checks each before fixing, its `FINDINGS:` block says fixed or rejected with evidence. Rejected → back to verifier next round; disputed → out of loop, to user. Loop until clean or no progress, **cap 3 rounds**. Not converging → stop, show what left. `BLOCKED:` → stop and ask.
+3. **Autofix** (`review.autofix: true`) → all findings in one batch to whoever coded (implementer by `SendMessage`, or you), then re-verify. Findings = claims (**reference/findings.md**): fixer checks each before fixing, says fixed or rejected with evidence (implementer: `FINDINGS:` block). Rejected → back to verifier next round; disputed → out of loop, to user. Loop until clean or no progress, **cap 3 rounds**. Not converging → stop, show what left. `BLOCKED:` → stop and ask.
 4. Record final findings + what autofix changed + withdrawn and disputed findings in `## Review`.
 
 **Resuming, rounds 2+** — `SendMessage`, never respawn:
 - **Implementer** → findings, nothing else (held ones with verifier's new evidence).
 - **Verifier** → fix diff hunks (fix touched file of path-scoped group not handed yet → its modules too, **reference/paths.md**) **plus its previous findings**, implementer's rejections with their evidence, ask it to re-state every one as *fixed*, *still open* or *withdrawn* before hunting new ones. Topic findings included.
-- **Always say it:** *"files changed since your last turn — re-read the ones listed; your memory of their content is stale."*
+- **Say it each time:** *"files changed since your last turn — re-read the ones listed; your memory of their content is stale."* State signal, not ritual: agent can't see edits made outside its context.
 - Past 3-round cap, respawn fresh: transcript full of build logs outweigh re-read it saves.
 
 **`agentId` is handle, not name.** Spawn returns id like `a2f42843b98bdce70`; no way to name agent, label you see = its type plus your description. **Note each id as you spawn it**, mapped to role. Lost ids → spawn fresh. That fallback, not failure: resuming is optimization, never prerequisite.
@@ -138,8 +143,8 @@ Then:
 - Set `status: review` — means *waiting for user to test it*, nothing more.
 - **Test branch** (`branch.test_branch: true`) — rebuild for this task's base per **reference/test-branch.md**, after delivery (GitHub: after push). Git only, no build. Built → checked out last, clean tree only (*Checkout* there). Result goes in card's 📍 line.
 - **Say what to do next, in this order**: test it where 📍 line says. Notes → **`/wa-feedback`**. Matches spec → **`/wa-validate <slug>`**, which fires verifier; **`/wa-close <slug>`** ends it after your retest. GitHub: `/wa-validate` syncs wiki + readies PR; merge on GitHub or `/wa-close <id>`.
-- **Iteration is `/wa-feedback` job.** Never patch code from this thread — even one-liner. `/wa-feedback` only place inline fixes are bounded, tagged, built, flagged to verifier (see its *Micro-fix or implementer*); untracked touch-up here undoes review it about to get.
-- **Never set `done` yourself, never commit here.** `review` → `/wa-validate` → `validated` → `/wa-close` → `done`; user "ok that's it" = spec approval, not close.
+- **Iteration after report is `/wa-feedback` job**: it logs each round in `## Feedback`, updates criteria, keeps cumulative diff for `/wa-validate`. Touch-up here after report escapes that record.
+- `done` and commit not yours: `review` → `/wa-validate` → `validated` → `/wa-close` → `done`; user "ok that's it" = spec approval, not close.
 
 ### Report card
 
@@ -184,9 +189,9 @@ Commit, branch landing and `status: done` belong to **`/wa-close`**. Nothing in 
 
 Every question you put to user — `BLOCKED:`, architecture fork, failed check — **carries your recommended answer** plus one-line reason. Never relay bare `BLOCKED:`: read it, form opinion, propose it.
 
-## Never
+## Boundaries
 
-Never write code yourself. Never commit — closing is `/wa-close` job (GitHub provider exception: round-end commit + push, 0b.7; test branch merges aside, step 4). Never mark task `done`. Never switch branches with dirty tree. Never let subagents touch backlog/wiki/reports — you own those. Never write to literal `.lunabee/agents/` path when config `paths:` points elsewhere.
+Commit = `/wa-close` (GitHub provider: round-end commit + push, 0b.7; test branch merges, step 4) — keeps landing one deliberate step. Dirty tree → no branch switch: user's uncommitted work. Backlog, wiki, reports = yours, never subagents': one writer, no conflicting edits. Config `paths:` decide where files go, never literal `.lunabee/agents/`.
 
 ## Next step
 

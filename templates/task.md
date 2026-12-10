@@ -46,7 +46,7 @@ created:                # YYYY-MM-DD
 
 ## Review
 
-<!-- Fill by validate step (and code step when review.when: each_round). Findings tagged by
+<!-- Fill by validate step (and code step when deprecated review.when: each_round). Findings tagged by
      lens (style / elegance / structure / correctness) + what autofix changed, one block per
      round. Findings the fixer rejected: withdrawn or disputed, with evidence. -->
 
