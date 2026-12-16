@@ -1584,22 +1584,40 @@ def upload_gh_image(repo, files):
     return urls if proc.returncode == 0 and len(urls) == len(files) else None
 
 
+SHOT_SIDES = (".before", ".expected", ".after")
+
+
+def drop_replaced(kept, urls):
+    """`kept` without shots whose caption changed shape: single `login` → `login.after`, or the reverse."""
+    sides = {key.rsplit(".", 1)[0] for key in urls if key.endswith(SHOT_SIDES)}
+    singles = {key for key in urls if not key.endswith(SHOT_SIDES)}
+    return {
+        key: url
+        for key, url in kept.items()
+        if (key.rsplit(".", 1)[0] not in singles if key.endswith(SHOT_SIDES) else key not in sides)
+    }
+
+
 def shots_section(shots, sha, width):
-    """Single shots in one row; `<caption>.before` / `<caption>.after` pairs in a Before | After table."""
+    """Single shots in one row; `<caption>.before` / `<caption>.after` pairs in a Before | After table,
+    Before | Expected | After once any caption has its mockup (`<caption>.expected`)."""
     img = lambda key: f'<img src="{shots[key]}" width="{width}" alt="{key}">' if key in shots else "—"
-    pairs = list(dict.fromkeys(key.rsplit(".", 1)[0] for key in shots if key.endswith((".before", ".after"))))
-    singles = [key for key in shots if not key.endswith((".before", ".after"))]
+    pairs = list(dict.fromkeys(key.rsplit(".", 1)[0] for key in shots if key.endswith(SHOT_SIDES)))
+    singles = [key for key in shots if not key.endswith(SHOT_SIDES)]
+    sides = [side for side in SHOT_SIDES if side != ".expected" or any(key.endswith(side) for key in shots)]
     parts = []
     if singles:
         cells = "".join(f'<td align="center">{img(key)}<br><sub>{key}</sub></td>' for key in singles)
         parts.append(f"<table><tr>{cells}</tr></table>")
     if pairs:
         rows = "".join(
-            f'<tr><td><sub>{key}</sub></td><td align="center">{img(key + ".before")}</td>'
-            f'<td align="center">{img(key + ".after")}</td></tr>'
+            f"<tr><td><sub>{key}</sub></td>"
+            + "".join(f'<td align="center">{img(key + side)}</td>' for side in sides)
+            + "</tr>"
             for key in pairs
         )
-        parts.append(f"<table><tr><th></th><th>Before</th><th>After</th></tr>{rows}</table>")
+        heads = "".join(f"<th>{side[1:].capitalize()}</th>" for side in sides)
+        parts.append(f"<table><tr><th></th>{heads}</tr>{rows}</table>")
     start = f"<!-- lb-screenshots sha={sha} -->" if sha else SHOTS_START
     return f"{start}\n## Screenshots\n\n" + "\n\n".join(parts) + f"\n{SHOTS_END}"
 
@@ -1632,7 +1650,8 @@ def op_screenshots(args):
     Never pushed to a branch: attachments live outside git, like images pasted in the web UI.
     Upload: `gh pr edit --attach` (gh >= 2.102), else the `gh image` extension. An image given as
     `<caption>=<https url>` is already uploaded (browser fallback when neither gets an upload token)
-    and kept as is. File stem = caption; `<caption>.before` / `<caption>.after` = a changed screen.
+    and kept as is. File stem = caption; `<caption>.before` / `<caption>.after` = a changed screen,
+    `<caption>.expected` = the mockup it was built from.
     Rerun replaces the section only, rest of the body untouched; --keep merges the current images;
     --clear removes the section. Body re-read before each write: edits made meanwhile survive.
     Final write retried once; still failing → previous section restored (never `--attach`'s bare refs left),
@@ -1668,7 +1687,7 @@ def op_screenshots(args):
         edited = False
     uploaded = iter(uploaded)
     urls = {caption: path if path.startswith("https://") else next(uploaded) for caption, path in shots}
-    images = {**kept, **urls} if args.keep else urls
+    images = {**drop_replaced(kept, urls), **urls} if args.keep else urls
     try:
         write_section(repo, args.pr, shots_section(images, args.sha, args.width))
     except Failure as error:
@@ -1953,7 +1972,7 @@ def parser():
     s.add_argument(
         "images",
         nargs="*",
-        help="PNG/JPEG/WebP paths (file stem = caption, <caption>.before/.after = changed screen), "
+        help="PNG/JPEG/WebP paths (file stem = caption, <caption>.before/.after = changed screen, .expected = its mockup), "
         "or <caption>=<https url> for an image already uploaded. None → print the section's sha + images",
     )
     s.add_argument("--sha", help="head commit the shots show, recorded in the section marker")

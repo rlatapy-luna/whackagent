@@ -28,6 +28,7 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
 - `verify.platform`, `verify.target`, build command when project set one, `replay` (`on` | `off`, missing = `off`).
 - **Out dir** — write images there. Only other write: *Replay* test file in `Generated/`.
 - **Only**, optional — screens to re-shoot. Handed → those alone.
+- **Mockups**, optional — `<screen> · <state> = <png>` lines: picture change was built from, already exported. Expected side of that state.
 
 ## Steps
 
@@ -38,7 +39,8 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
 2. **Pick components** — changed view used by ≥ 2 screens (Grep its type across screen files; glossary **Parts** row when present), ≤ 3: shot alone, cropped. `new` (view added) or `before/after`. Variants ≤ 3 each: ones diff touches (enum case, new parameter), else default. Screens still shot as step 1 says.
    - **Preview first (android)** — component (not screen) whose `@Preview` in its own file renders it from plain values or fakes (no ViewModel, repository, injected dependency, network or database read) → *Preview*, not emulator crop: faster, no device, no real data needed. Preview missing or needs real data → *Driving*, cropped.
    - **Not in app yet** — view added or changed that no screen uses (Grep its type: no call site outside its own file, previews, tests), or screen no navigation reaches (no route, destination or caller) → app can't show it: *Preview* when `verify.platform` android, else `SKIPPED` (`not used in app yet`). Counts toward the ≤ 3 components.
-3. **Pick states**, ≤ 6 total: default state of each screen, then one per visible criterion. Over 6 → criteria first.
+3. **Pick states**, ≤ 6 total: states with mockup first, then default state of each screen, then one per visible criterion. Over 6 → mockups, then criteria.
+   - **Mockup** → `Read` it once, reach same state, same theme (dark mockup → dark shot, both sides), content as close as app's own data gives. Never fake data to match. Screen or component not in diff → `SKIPPED` (`mockup, screen not in diff`).
 4. **Runner** — preview-first components and not-in-app views → *Preview*. Rest: `replay: on` + `verify.platform` ios + shared scheme `<App>Screenshots.xcscheme` in checkout **and** at base sha (`git ls-tree -r --name-only <base sha>`) → *Replay*. Else → *Driving* (scheme missing on one side → drive both, `NOTES:` says why). Every pick previewed → no app build, no device, no install: skip step 5.
 5. **One device, fixed look** — same simulator / emulator / viewport every shot, both sides. Session default, else a standard phone size (not largest, not smallest). `verify.target: device` → simulator / emulator anyway. Light appearance; dark only when criterion or theme change say so. Freeze status bar where platform has one:
    - **ios** → `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`, `clear` after.
@@ -49,7 +51,7 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
    - State absent before → skip that side.
    - `git worktree remove --force <tmp>` after, whatever happened.
 7. **Shoot** both sides per runner — *Driving*: build, install, shoot, same launch, same taps, same data; *Replay*, *Preview*: their steps.
-8. **Files** — downscaled ~900 px **right after capture, before any `Read`** (`sips -Z 900 <png>` macOS, `magick <png> -resize '900x900>' <png>` else; only shrinks, component crops stay as they are; `berth screenshot --max-size 900` already did it), each shot `Read` at most once to check it, kebab-case stem = caption: `<screen>-<state>.png` new, `<screen>-<state>.before.png` + `<screen>-<state>.after.png` changed. Component: `<part>-<variant>.png`, `<part>-<variant>.before.png` + `.after.png`.
+8. **Files** — downscaled ~900 px **right after capture, before any `Read`** (`sips -Z 900 <png>` macOS, `magick <png> -resize '900x900>' <png>` else; only shrinks, component crops stay as they are; `berth screenshot --max-size 900` already did it), each shot `Read` at most once to check it, kebab-case stem = caption: `<screen>-<state>.png` new, `<screen>-<state>.before.png` + `<screen>-<state>.after.png` changed. Component: `<part>-<variant>.png`, `<part>-<variant>.before.png` + `.after.png`. State with mockup → copy it to `<caption>.expected.png`, untouched; new screen or component → `<caption>.after.png`, never single. After side missing → no `.expected` either.
 
 ## Building
 
@@ -125,6 +127,7 @@ RUNNER: drive | replay | preview      ← several used → `+`-joined (drive+pre
 SHOTS:
   <out dir>/login-screen-default.png
   <out dir>/map-screen-empty.before.png
+  <out dir>/map-screen-empty.expected.png
   <out dir>/map-screen-empty.after.png
   <out dir>/editable-row-distance.before.png
   <out dir>/editable-row-distance.after.png

@@ -32,7 +32,8 @@ created:                # YYYY-MM-DD
 ## Context / Decisions
 
 <!-- task step: user idea or spec excerpt. grill: what, why, scope (YAGNI), decisions
-     resolved in grill, starting from that. -->
+     resolved in grill, starting from that. UI built from picture → one line per screen state:
+     Mockup: <screen> · <state> — <Figma frame URL | image URL | image path>. Shown in PR screenshots. -->
 
 ## Acceptance criteria
 
