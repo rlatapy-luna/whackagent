@@ -275,7 +275,8 @@ pr:                            # HOW every PR agents open look — ticket draft,
                                # `path#Heading` (CONTRIBUTING.md#Pull requests). Empty → none.
   screenshots: validation      # PR screenshots when diff changes UI — GitHub provider only:
                                #   validation — once, at validate step clean verdict: new screen as is,
-                               #     changed screen before | after (base built in temp worktree).
+                               #     changed screen before | after (base built in temp worktree),
+                               #     before | expected | after when task names mockup (Figma, image, proto).
                                #     Re-shot only when screen moved since. Coding rounds shoot none.
                                #   each_round — final state after every coding round (key missing → this).
                                #   off — none.

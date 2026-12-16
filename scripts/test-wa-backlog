@@ -3,7 +3,8 @@
 
 Screenshots: a final body write that fails after `gh pr edit --attach` uploaded the images must not
 leave the attach refs as the section, must name every `<caption>=<url>`, and a rerun with those pairs
-must write the table. Readback must parse an interrupted (attach refs) section.
+must write the table. Readback must parse an interrupted (attach refs) section. A mockup
+(`<caption>.expected`) adds the Expected column, and only then.
 Run before any commit (see CLAUDE.md).
 """
 
@@ -134,6 +135,22 @@ with tempfile.TemporaryDirectory() as tmp:
     Path(shot).write_bytes(b"\x89PNG")
     error, _ = screenshots(gh, shot, "--keep")
     check(error is None and all(f'alt="{c}"' in gh.body for c in ("home", "login.before", "login.after")), "--keep recovers it")
+
+    # Mockups: Before | Expected | After, `—` for a missing side, `--keep` keeps the mockup of a re-shot screen.
+    gh = FakeGitHub("Intro\n")
+    sides = ("login.after", "login.expected", "login.before", "map.expected", "map.after", "cart.before", "cart.after", "home")
+    error, _ = screenshots(gh, *(f"{c}={ASSET}{c}" for c in sides))
+    row = lambda key: re.search(rf"<tr><td><sub>{key}</sub></td>(.*?)</tr>", gh.body).group(1)
+    cells = lambda key: re.findall(r'<td align="center">(?:<img [^>]*alt="([^"]+)">|(—))</td>', row(key))
+    check(error is None and "<th>Before</th><th>Expected</th><th>After</th>" in gh.body, "mockup adds the Expected column")
+    check([a or b for a, b in cells("login")] == ["login.before", "login.expected", "login.after"], "sides in order")
+    check([a or b for a, b in cells("map")] == ["—", "map.expected", "map.after"], "new screen: no before")
+    check([a or b for a, b in cells("cart")] == ["cart.before", "—", "cart.after"], "no mockup: — under Expected")
+    error, _ = screenshots(gh, f"login.after={ASSET}new", f"home.after={ASSET}h2", f"home.expected={ASSET}h1", "--keep")
+    check(f'src="{ASSET}new"' in gh.body and 'alt="login.expected"' in gh.body, "--keep keeps the mockup")
+    check('alt="home"' not in gh.body and 'alt="home.after"' in gh.body, "single replaced once it has a mockup")
+    error, _ = screenshots(gh, *files)
+    check("Expected" not in gh.body, "no mockup, no Expected column")
 
     # Readback of a written table still works.
     check(wb.section_images(PREVIOUS) == {"home": f"{ASSET}old"}, "readback of a table")

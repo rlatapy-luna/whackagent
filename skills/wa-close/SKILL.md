@@ -29,7 +29,7 @@ Where sit: `/wa-task` → `/wa-grill` → `/wa-code` → *you test, `/wa-feedbac
 4. **Commit** — when `commit.auto_commit_after_validation`. Author + message per **reference/commits.md**. Already clean → skip, say so.
    - Nothing committed and tree dirty → **stop before any branch move.** Uncommitted work plus merge = how work disappear.
    - `branch.worktree: true` → commit in task worktree: code + wiki. Local task file + `{backlog}` stay main-checkout bookkeeping, not in task commit (**reference/worktrees.md**).
-   - **Protos** — sources named by task's `Proto:` lines (`{wiki}/protos/`, **wa-proto → Never**) go in task commit, listed in plan block. Worktree mode: grill saved them in main checkout → moved into task worktree first.
+   - **Protos** — sources named by task's `Proto:` lines (`{wiki}/protos/`, **wa-proto → Never**) and images named by its `Mockup:` lines (`{wiki}/mockups/`) go in task commit, listed in plan block. Worktree mode: grill saved them in main checkout → moved into task worktree first.
 5. **Land branch** — *Landing* below. Task in sprint → into sprint branch (`close.strategy: pr` → PR onto it, else merge). Else → `close.strategy`.
 6. **Clean up** — *Cleanup* below. Worktree then branch, that order, `close.delete_branch` decide.
    - **Test branch** (`branch.test_branch: true`) of task's base → rebuilt without it, ref (or its worktree) only, never checked out; < 2 tasks left → deleted (**reference/test-branch.md**). Plan block names which.

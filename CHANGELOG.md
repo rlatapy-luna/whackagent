@@ -4,8 +4,11 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.12.0] - 2026-12-16
+
 ### Added
 
+- PR screenshots show the mockup a UI change was built from: the table becomes Before | Expected | After. Give a Figma frame link, an image or a `/wa-proto` prototype in the task, the grill, `/wa-fast` or a feedback note; it is recorded as a `Mockup:` line in the task file, exported when the screens are shot, and linked in the PR body. `wa-backlog screenshots` takes `<caption>.expected` images. Without a mockup the table stays Before | After.
 - Agents now report problems with the environment (a tool that fails silently, a rejected credential, no device, a documented command that is wrong) on a `PROBLEMS:` line. Skills log them in `{reports}/problems.md` and show them on the report card; `/wa-autopilot` lists the run's problems in its final report.
 - `/wa-autopilot` takes a time window (`until 7:00`, `for 3h`): it shows elapsed and remaining time at each wave, passes the deadline to its implementers, and starts no wave it can't finish. It also states which early stops to avoid and which approvals stay yours even unattended.
 
