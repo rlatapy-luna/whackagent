@@ -25,7 +25,7 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
 - **Diff** — ticket-range file list, **base sha** (before side).
 - **Task file** path — read `## Acceptance criteria` only.
 - **Glossary** path, optional — **Screens** table: `Name` = screen caption, `Code` = its type. None → name screens from their type, kebab-case.
-- `verify.platform`, `verify.target`, build command when project set one, `replay` (`on` | `off`, missing = `off`).
+- `verify.platform`, `verify.target`, `verify.recipe` path when project has one, build command when project set one, `replay` (`on` | `off`, missing = `off`).
 - **Out dir** — write images there. Only other write: *Replay* test file in `Generated/`.
 - **Only**, optional — screens to re-shoot. Handed → those alone.
 - **Mockups**, optional — `<screen> · <state> = <png>` lines: picture change was built from, already exported. Expected side of that state.
@@ -62,6 +62,8 @@ Authority order, same as implementer:
 
 Keep build output out of context: success line only, error lines when red.
 
+**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login: same steps both sides, from checkout's file (base may lack it). Build command handed, *Steps* 5 device and look, emulator rules win over it. State behind login → reach it with recipe's test account, not `SKIPPED`. Step wrong → `PROBLEMS:`, never edit it.
+
 Emulator leased from berth → never a Gradle `install…` task, handed one included: run its `assemble…` twin, install with `android run --apks` (Gradle install can restart shared adb server, drops every agent's emulator).
 
 ## Driving
@@ -78,7 +80,7 @@ Rules:
 - **Component** → Android under berth: `berth screenshot "$SERIAL" --id <resource-id> --max-size 0 -o <png>` crops in one call (`resource-id` exact, short id ok; Compose `testTag` there only with `testTagsAsResourceId`), no id → `--rect <x>,<y>,<w>,<h>` from `android layout` bounds (corners `[x1,y1][x2,y2]` → w = x2−x1, h = y2−y1); `--json` prints cropped rect when check needed. Else full shot cropped to element's UI-tree bounds: `sips -c <h> <w> --cropOffset <y> <x> <png>` macOS, `magick <png> -crop <w>x<h>+<x>+<y> +repage <png>` else. Bounds in points (iOS, web CSS px) → × screen scale first (`xcrun simctl` device scale, `devicePixelRatio`); Android `android layout` bounds already pixels. Element not found → `SKIPPED`.
 - UI tree first, stable ids (accessibility identifier, `testTag`, `data-testid`) before coordinates.
 - Wait for screen to settle: no spinner, no transition mid-shot.
-- Unreachable state (real login, server data, system permission) → `SKIPPED`, never fake data.
+- Unreachable state (real login recipe gives no test account for, server data, system permission) → `SKIPPED`, never fake data.
 - **Secrets never reach output.** No UI dump or screenshot while credential sits in a field.
 
 ## Preview

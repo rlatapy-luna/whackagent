@@ -4,6 +4,14 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `verify.recipe` (default empty): point it at a skill file that says how to get your app running (env, services, seed data, test login, launch). The implementer and the screenshot agent follow it instead of working the launch out each time. `/wa-setup` offers to draft one at `.claude/skills/run-<name>/SKILL.md` and runs it once to prove it; Claude Code's built-in `/run` and `/verify` follow the same file. `/wa-setup` also flags a project skill named `verify`, which Claude Code runs before every commit.
+
+### Changed
+
+- When the implementer drives the app, it also tries one input that should fail on the path the task touches, when there is one, and checks that it is handled without a crash or lost data.
+
 ## [4.12.0] - 2026-12-16
 
 ### Added

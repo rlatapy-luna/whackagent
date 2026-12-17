@@ -75,7 +75,7 @@ Then confirm with user:
       2. **Person** — only when a UI language has formal / informal address (fr tu/vous, de du/Sie, es tú/usted): _"Address users as `<tu>`, `<vous>`, or impersonal? (recommended: `<detected>` — matches your strings; impersonal when none: no form to mix up)"_.
       3. **Audience** — _"Who reads the app: general, tech, young, pro? (recommended: `<detected>`, `general` when unclear — fewest loanwords, nobody lost)"_.
 
-Keep short — 12 questions at most, plus follow-ups only where they apply (build one fire only on detected wrapper; strict linter only when no linter found; architecture tests only for swift or kotlin without a suite; path scope only with two packs; Apple refs only on detection; wording only on UI project; release silent when nothing found; test branch and close policy only when `per_task`, close policy only on local backlog; PR shape only when PR can happen; screenshots only GitHub + `app`/`web`). Rest take template default.
+Keep short — 12 questions at most, plus follow-ups only where they apply (build one fire only on detected wrapper; strict linter only when no linter found; architecture tests only for swift or kotlin without a suite; path scope only with two packs; Apple refs only on detection; wording only on UI project; run recipe only when runnable; release silent when nothing found; test branch and close policy only when `per_task`, close policy only on local backlog; PR shape only when PR can happen; screenshots only GitHub + `app`/`web`). Rest take template default.
 
 **Only if project is runnable (kind `app`, `web`, `server`, `cli`):** ask **who tests it** after green build — _"In autopilot the agent exercises what it built itself (taps + screenshots, browser, curl, CLI run) since nobody's watching. When you're at the keyboard, should it do the same, or stop at build + tests and let you test? (recommended: you test — you'll run it anyway, and driving it costs a few minutes per round)"_ → sets `verify.mode` (`autopilot` | `always` | `off`). Name third option only if they push back on autopilot driving at all: `off` = nobody drives it, ever. `package` → `verify.platform: none`, don't ask.
 
@@ -86,6 +86,8 @@ Then set `verify.platform` + `verify.target` from detection (confirm in one line
 - `desktop` → desktop/computer-use MCP if they have one; else GUI proof unavailable, build + tests only.
 - `server`, `cli` → nothing to install: Bash (`curl`, the binary).
 Driver missing → say so now, not at first autopilot run.
+
+**Then run recipe** (`verify.mode` ≠ `off`, or `pr.screenshots` ≠ `off`) — detect `.claude/skills/run-*/SKILL.md` and `.claude/skills/verify/SKILL.md`, plus signs launch needs more than one command: `docker-compose`, `.env.example`, seed script, login wall, README run section with several steps. `run-*` found → set `verify.recipe`, one line, don't ask. Else ask: _"Write down once how to get the app running — env, services, test data, login, launch — so every agent follows it instead of working it out each run? I'd draft it, run it once to prove it, and save it as `.claude/skills/run-<name>/SKILL.md`. (recommended: `<yes when a sign was found — agents guess these steps wrong; no when one command starts it>`)"_ → **reference/run-recipe.md** → *Setup*, at scaffold step. No → `verify.recipe: ""`.
 
 ### GitHub backlog (only when `backlog.provider: github`)
 
@@ -150,6 +152,7 @@ Create directory and files (do not overwrite existing without asking).
 - **Strict linter** (`lint` ≠ `none`) — **reference/lint.md** → *Setup*, after convention modules copied.
 - **Architecture tests** (`archtest` ≠ `none`) — **reference/archtest.md** → *Setup*, after convention modules copied.
 - **Screenshot replay** (yes to its question) — **reference/shots.md** → *Setup*. Target can't be created here → `pr.screenshots_replay: off`, say how.
+- **Run recipe** (yes to its question) — **reference/run-recipe.md** → *Setup*. Not proven → `verify.recipe: ""`, say how to get it.
 - `{backlog}` — copy `${CLAUDE_PLUGIN_ROOT}/templates/BACKLOG.md`. **Skip under `backlog.provider: github`.**
 - `{wiki}/index.md` — copy `${CLAUDE_PLUGIN_ROOT}/templates/wiki-index.md`.
 - `{wiki}/glossary.md` — copy `${CLAUDE_PLUGIN_ROOT}/templates/glossary.md`. Kind `server`, `cli`, `package` → drop `## Screens`. Plain Markdown for whole team; skills use it when present, nothing needs it.
@@ -203,7 +206,8 @@ The project already works. You're here to **change settings and pick up what the
 10. **Wording** (UI project per question 12). `{conventions}/wording.md` missing → 🆕 row, question 12 asked as new (recommended: yes — every string agents write follows project voice, verifier checks copy; costs nothing on diffs without UI strings). Yes → copied per *Scaffold*, `wording.md` added to `review.modules`, `ui_strings_language` set. Present → content theirs; plugin-side page changed → *Conventions dir — additive only*. Not UI project → no row.
 11. **Strict tool templates.** `lint` ≠ `none` → project linter config vs `${CLAUDE_PLUGIN_ROOT}/templates/lint/<pack>/`: rules in template, missing in project → one 🆕 row offering them (recommended: yes — rules your conventions already state), never removes user's; yes → their violations join baseline (**reference/lint.md** → *Rules*). Same rules → no row. `archtest` ≠ `none` → project suite vs `${CLAUDE_PLUGIN_ROOT}/templates/archtest/<pack>/`: rule id in template, missing in project → one 🆕 row, same way (**reference/archtest.md** → *Rules*). `pr.screenshots_replay: on` → `<App>Screenshots/Support/ShotCase.swift` vs `${CLAUDE_PLUGIN_ROOT}/templates/shots/ShotCase.swift`: differs → ⚠️ row, diff shown, copied on yes; scheme `<App>Screenshots` gone → ⚠️ row, offer *Setup* again or `off`.
 12. **Path scope.** `review.modules` lists two or more packs (modules under two pack sub-folders, or company skills of two platforms) and holds no path-scoped group → 🆕 row, question 5 *Then path scope* asked as new, groups drafted from current list (order kept, every module and overlay kept, overlay in its skill's group). Shown in one block before writing.
-13. **Detect migrations** — *Migrations* below. Each match → 🆕 row.
+13. **Run recipe.** `verify.recipe` path gone → ⚠️ row, offer re-point or empty. Key empty + `.claude/skills/run-*/SKILL.md` present → 🆕 row, offer to set it (recommended: yes — agents then launch your way). `.claude/skills/verify/SKILL.md` present, `verify.mode` ≠ `always` → ⚠️ row: Claude Code runs it before every commit, rename per **reference/run-recipe.md** → *Setup*.
+14. **Detect migrations** — *Migrations* below. Each match → 🆕 row.
 
 ### 2. Show the state, then ask what changes
 
@@ -236,7 +240,7 @@ With an arg (`/wa-setup paths`), skip the table's unrelated rows and go straight
 
 **`backlog.provider` `github` / `local` → `plane`** → not supported (no ticket migration): say so, keep current provider.
 
-**Strict linter, architecture tests or screenshot replay turned on** (`lint` / `archtest` `none` → tool, `pr.screenshots_replay` `off` → `on`) → its *Setup* (**reference/lint.md**, **reference/archtest.md**, **reference/shots.md**), nothing else re-scaffolded. Turned off → key back to `none` + its `tools:` entry removed on yes; config, suite, baseline and build wiring left in repo, said so (project's files).
+**Strict linter, architecture tests or screenshot replay turned on** (`lint` / `archtest` `none` → tool, `pr.screenshots_replay` `off` → `on`) → its *Setup* (**reference/lint.md**, **reference/archtest.md**, **reference/shots.md**), nothing else re-scaffolded. Run recipe wanted → **reference/run-recipe.md** → *Setup*. Turned off → key back to `none` + its `tools:` entry removed on yes; config, suite, baseline and build wiring left in repo, said so (project's files).
 
 **Conventions dir — additive only.** Copy in modules that are missing (a module the plugin added, or `swiftui.md`/`compose.md` because the project uses that toolkit now) and update `review.modules` to match. **Never overwrite a module that's already there**: those copies hold the rules `/wa-feedback` captured from the user. A plugin-side module changed upstream → say so, show the diff, copy only on their yes.
 
