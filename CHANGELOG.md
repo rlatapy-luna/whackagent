@@ -12,6 +12,10 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 - When the implementer drives the app, it also tries one input that should fail on the path the task touches, when there is one, and checks that it is handled without a crash or lost data. It then restores whatever it changed, such as the network or a permission.
 
+### Fixed
+
+- `/wa-feedback` and `/wa-fast` log the environment problems their agents report in `{reports}/problems.md` and show them, as the other commands do. A runtime check that couldn't run is no longer silent.
+
 ## [4.12.0] - 2026-12-16
 
 ### Added

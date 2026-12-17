@@ -65,10 +65,11 @@ Keep build output out of context: success line only, error lines when red.
 **Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login. Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. **Before side → base worktree's own copy** (same repo path) when it has one: task may have changed how app runs. None there → file handed. Same seed data and account both sides. Per side:
 
 - **Before setup** — `git status --porcelain -uall` in that root; copy files it lists, plus ignored data files recipe rewrites (local database), to temp dir. Note which services recipe starts are already up (port, `docker compose ps`).
-- **Ignored files** recipe names (`.env.local`, local database) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
+- **Ignored files** recipe names (`.env.local`) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
+- **Local database, before side** → never checkout's: task may have migrated it, base code crashes on it. Recipe's setup or seed creates it in base worktree; no step does → main checkout's copy, only when checkout is another worktree. Neither → no before side, say so in `FAILED:`. After side absent → as ignored files above.
 - **Service already up** = not yours: never stop, reset or reseed it. Dependency (database, queue) → use as is. Service built from this repo, started from another root → runs other code: own port when recipe allows one, else states needing it `SKIPPED`, `PROBLEMS:`.
 - **Setup, launch, shoot, teardown**, then next side: service left up = port taken, or after side talking to base backend. Teardown whatever happened, last side too, only services you started.
-- **Tree left as found** — what recipe steps or running app wrote: copied file → put copy back; tracked file clean before → `git restore`; new untracked file → delete. Then delete temp copies.
+- **Tree put back right after teardown**, to what `git status` listed: file copied → copy back; listed as deleted or renamed away, there again → delete again; tracked file clean before → `git restore`; untracked file not listed → delete. Then delete temp copies.
 - State behind login → reach it with recipe's test account, not `SKIPPED`.
 - Step wrong → `PROBLEMS:`, never edit recipe.
 

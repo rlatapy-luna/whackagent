@@ -68,7 +68,8 @@ Skip entirely for pure-logic or library bricks: nothing to drive.
    - **Ignored files it names** (`.env.local`, local database) missing in worktree → copy from main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`; only read allowed there). Never link, never print. Not ignored here (`git check-ignore` fails) → don't copy, `PROBLEMS:`.
    - **Service already up** = not yours: never stop, reset or reseed it. Dependency (database, queue) → use as is. Service built from this repo, started from another checkout → runs other code: own port when recipe allows one, else checks needing it don't run, `PROBLEMS:`.
    - **Teardown always**, failed check too: only services you started.
-   - **Tree left as found** — what recipe steps or running app wrote, never your own edits: copied file → put copy back; tracked file clean before → `git restore`; new untracked file → delete. Then delete temp copies. Nothing of it reaches `FILES:`.
+   - **Tree put back right after teardown**, to what `git status` listed: file copied → copy back; listed as deleted or renamed away, there again → delete again; tracked file clean before → `git restore`; untracked file not listed → delete. Then delete temp copies. Nothing of it reaches `FILES:`.
+   - **No code edit between setup and that** — check failed → teardown, tree put back, then fix; next launch = new snapshot. Else putting back undoes your fix, and receipt proves code no longer there.
    - Step wrong → work around within task scope, `PROBLEMS:` line naming step, never edit recipe — unless your brick changed how app runs: then updating it is part of brick.
 
    Launch and drive per `verify.platform` (MCP tools not in your static list — load with `ToolSearch`):
