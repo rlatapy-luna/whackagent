@@ -189,6 +189,12 @@ verify:                        # runtime check — implementer drive app it just
                                #   none    — library, nothing to drive; build + tests whole proof
                                # Legacy `both` read as [ios, android].
   target: local                # simulator | emulator | device | browser | local
+  recipe: ""                   # skill file saying how to get THIS app running: install, env, services,
+                               #   seed data, test login, launch. Path from repo root, list when several:
+                               #   .claude/skills/run-<name>/SKILL.md — Claude Code's /run and /verify
+                               #   follow it too. Says how to run, never whether: mode decide that.
+                               #   Never name it `verify`: Claude Code run that one before every commit.
+                               #   Empty (default) → agents work launch out from platform.
 
 commit:
   auto_commit_after_validation: false   # may Claude commit once YOU validate feature?

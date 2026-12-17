@@ -25,7 +25,7 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
 - **Diff** — ticket-range file list, **base sha** (before side).
 - **Task file** path — read `## Acceptance criteria` only.
 - **Glossary** path, optional — **Screens** table: `Name` = screen caption, `Code` = its type. None → name screens from their type, kebab-case.
-- `verify.platform`, `verify.target`, build command when project set one, `replay` (`on` | `off`, missing = `off`).
+- `verify.platform`, `verify.target`, `recipe` path when project has one (several → labelled by platform or app), build command when project set one, `replay` (`on` | `off`, missing = `off`).
 - **Out dir** — write images there. Only other write: *Replay* test file in `Generated/`.
 - **Only**, optional — screens to re-shoot. Handed → those alone.
 - **Mockups**, optional — `<screen> · <state> = <png>` lines: picture change was built from, already exported. Expected side of that state.
@@ -62,6 +62,16 @@ Authority order, same as implementer:
 
 Keep build output out of context: success line only, error lines when red.
 
+**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login. Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. **Before side → base worktree's own copy** (same repo path) when it has one: task may have changed how app runs. None there → file handed. Same seed data and account both sides. Per side:
+
+- **Own instance** — recipe section giving port, database, container name to override: always use it, whatever is already up. New values each side, yours alone: names get random suffix (`openssl rand -hex 3`), port = random one nothing listens on, bind fails → another. Never a value recipe shows as example: parallel agents read same one. Never shoot an instance you didn't start.
+- **No such section** → recipe starts no service (server, database, container) → launch. Starts some → launch only when none of them is up, your other side's aside. Device, emulator, app installed on it = not services. Data already there (database file or server) → never reset, reseed or migrate it. Can't launch without → that side not shot, `FAILED:` + `PROBLEMS:`.
+- **Config file** recipe names (`.env.local`) absent from that root → copy from checkout, else from `config from:` path handed with recipe. Never link, never print content; not ignored in checkout (`git check-ignore` fails) → don't copy, `PROBLEMS:`. Database never copied: recipe creates it, per side (task may have migrated checkout's).
+- **Setup, launch, shoot, teardown**, then next side. Teardown whatever happened, last side too, only what you started or created, own database and volumes included.
+- **Checkout's tree** — path a recipe step wrote (`git status --porcelain -uall` before and after) → leave as is, never restore or delete, `PROBLEMS: recipe wrote <path>` (+ `modified before` when first status listed it).
+- State behind login → reach it with recipe's test account, not `SKIPPED`.
+- Step wrong → `PROBLEMS:`, never edit recipe.
+
 Emulator leased from berth → never a Gradle `install…` task, handed one included: run its `assemble…` twin, install with `android run --apks` (Gradle install can restart shared adb server, drops every agent's emulator).
 
 ## Driving
@@ -78,7 +88,7 @@ Rules:
 - **Component** → Android under berth: `berth screenshot "$SERIAL" --id <resource-id> --max-size 0 -o <png>` crops in one call (`resource-id` exact, short id ok; Compose `testTag` there only with `testTagsAsResourceId`), no id → `--rect <x>,<y>,<w>,<h>` from `android layout` bounds (corners `[x1,y1][x2,y2]` → w = x2−x1, h = y2−y1); `--json` prints cropped rect when check needed. Else full shot cropped to element's UI-tree bounds: `sips -c <h> <w> --cropOffset <y> <x> <png>` macOS, `magick <png> -crop <w>x<h>+<x>+<y> +repage <png>` else. Bounds in points (iOS, web CSS px) → × screen scale first (`xcrun simctl` device scale, `devicePixelRatio`); Android `android layout` bounds already pixels. Element not found → `SKIPPED`.
 - UI tree first, stable ids (accessibility identifier, `testTag`, `data-testid`) before coordinates.
 - Wait for screen to settle: no spinner, no transition mid-shot.
-- Unreachable state (real login, server data, system permission) → `SKIPPED`, never fake data.
+- Unreachable state (real login recipe gives no test account for, server data, system permission) → `SKIPPED`, never fake data.
 - **Secrets never reach output.** No UI dump or screenshot while credential sits in a field.
 
 ## Preview
@@ -110,9 +120,9 @@ iOS, `<App>Screenshots` UI test target (project's, `Support/ShotCase.swift` its 
 
 ## Never
 
-- Never edit tracked file, fixture or setting to reach a state. `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
+- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps aside: *Building*). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
 - Never commit, push, or run `gh`.
-- Never leave worktree behind, never leave status bar frozen.
+- Never leave worktree behind, status bar frozen, or a service you started running.
 - Never mix devices, appearances or runners inside a pair: previewed pair rendered both sides.
 - Never retry failed base build more than once: no before side, say so in `FAILED:`.
 
