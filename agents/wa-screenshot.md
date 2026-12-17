@@ -62,11 +62,13 @@ Authority order, same as implementer:
 
 Keep build output out of context: success line only, error lines when red.
 
-**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login: same steps both sides, from file handed (base may lack it). Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. Per side:
+**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login. Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. **Before side → base worktree's own copy** (same repo path) when it has one: task may have changed how app runs. None there → file handed. Same seed data and account both sides. Per side:
 
-- **Ignored files** recipe names (`.env.local`, local database) absent from that side's root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
-- **Setup, launch, shoot, teardown**, then next side: service left up = port taken, or after side talking to base backend. Teardown whatever happened, last side too.
-- **Tracked files stay as they were** — `git status --porcelain` in checkout before setup and after teardown: file clean before, changed now → `git restore` it, name step in `PROBLEMS:`. Step would write file already modified before you started → don't run it, states needing it `SKIPPED`.
+- **Before setup** — `git status --porcelain -uall` in that root; copy files it lists, plus ignored data files recipe rewrites (local database), to temp dir. Note which services recipe starts are already up (port, `docker compose ps`).
+- **Ignored files** recipe names (`.env.local`, local database) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
+- **Service already up** = not yours: never stop, reset or reseed it. Dependency (database, queue) → use as is. Service built from this repo, started from another root → runs other code: own port when recipe allows one, else states needing it `SKIPPED`, `PROBLEMS:`.
+- **Setup, launch, shoot, teardown**, then next side: service left up = port taken, or after side talking to base backend. Teardown whatever happened, last side too, only services you started.
+- **Tree left as found** — what recipe steps or running app wrote: copied file → put copy back; tracked file clean before → `git restore`; new untracked file → delete. Then delete temp copies.
 - State behind login → reach it with recipe's test account, not `SKIPPED`.
 - Step wrong → `PROBLEMS:`, never edit recipe.
 
@@ -118,7 +120,7 @@ iOS, `<App>Screenshots` UI test target (project's, `Support/ShotCase.swift` its 
 
 ## Never
 
-- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps: *Building*, tracked files restored). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
+- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps allowed, tree put back: *Building*). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
 - Never commit, push, or run `gh`.
 - Never leave worktree behind, status bar frozen, or a service you started running.
 - Never mix devices, appearances or runners inside a pair: previewed pair rendered both sides.
