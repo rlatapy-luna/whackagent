@@ -64,12 +64,11 @@ Keep build output out of context: success line only, error lines when red.
 
 **Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login. Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. **Before side → base worktree's own copy** (same repo path) when it has one: task may have changed how app runs. None there → file handed. Same seed data and account both sides. Per side:
 
-- **Before setup** — `git status --porcelain -uall` in that root; copy files it lists, plus ignored data files recipe rewrites (local database), to temp dir. Note which services recipe starts are already up (port, `docker compose ps`).
-- **Ignored files** recipe names (`.env.local`) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
-- **Local database, before side** → never checkout's: task may have migrated it, base code crashes on it. Recipe's setup or seed creates it in base worktree; no step does → main checkout's copy, only when checkout is another worktree. Neither → no before side, say so in `FAILED:`. After side absent → as ignored files above.
-- **Service already up** = not yours: never stop, reset or reseed it. Dependency (database, queue) → use as is. Service built from this repo, started from another root → runs other code: own port when recipe allows one, else states needing it `SKIPPED`, `PROBLEMS:`.
-- **Setup, launch, shoot, teardown**, then next side: service left up = port taken, or after side talking to base backend. Teardown whatever happened, last side too, only services you started.
-- **Tree put back right after teardown**, to what `git status` listed: file copied → copy back; listed as deleted or renamed away, there again → delete again; tracked file clean before → `git restore`; untracked file not listed → delete. Then delete temp copies.
+- **Own instance** — recipe section giving port, database, container name to override: always use it, fresh values each side, whatever is already up. Never shoot an instance you didn't start.
+- **No such section** → launch only when nothing recipe starts is already up. Data already there (database file or server) → never reset, reseed or migrate it. Can't launch without → that side not shot, `FAILED:` + `PROBLEMS:`.
+- **Config file** recipe names (`.env.local`) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content; not ignored in checkout (`git check-ignore` fails) → don't copy, `PROBLEMS:`. Database never copied: recipe creates it, per side (task may have migrated checkout's).
+- **Setup, launch, shoot, teardown**, then next side. Teardown whatever happened, last side too, only what you started.
+- **Checkout's tree** — path a recipe step wrote (`git status --porcelain -uall` before and after) → leave as is, never restore or delete, `PROBLEMS: recipe wrote <path>`.
 - State behind login → reach it with recipe's test account, not `SKIPPED`.
 - Step wrong → `PROBLEMS:`, never edit recipe.
 
@@ -121,7 +120,7 @@ iOS, `<App>Screenshots` UI test target (project's, `Support/ShotCase.swift` its 
 
 ## Never
 
-- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps allowed, tree put back: *Building*). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
+- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps aside: *Building*). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
 - Never commit, push, or run `gh`.
 - Never leave worktree behind, status bar frozen, or a service you started running.
 - Never mix devices, appearances or runners inside a pair: previewed pair rendered both sides.
