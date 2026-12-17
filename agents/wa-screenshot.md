@@ -25,7 +25,7 @@ Shoot screens and shared components a ticket's diff touched, for its PR. Dispatc
 - **Diff** — ticket-range file list, **base sha** (before side).
 - **Task file** path — read `## Acceptance criteria` only.
 - **Glossary** path, optional — **Screens** table: `Name` = screen caption, `Code` = its type. None → name screens from their type, kebab-case.
-- `verify.platform`, `verify.target`, `verify.recipe` path when project has one, build command when project set one, `replay` (`on` | `off`, missing = `off`).
+- `verify.platform`, `verify.target`, `recipe` path when project has one (several → labelled by platform or app), build command when project set one, `replay` (`on` | `off`, missing = `off`).
 - **Out dir** — write images there. Only other write: *Replay* test file in `Generated/`.
 - **Only**, optional — screens to re-shoot. Handed → those alone.
 - **Mockups**, optional — `<screen> · <state> = <png>` lines: picture change was built from, already exported. Expected side of that state.
@@ -62,7 +62,13 @@ Authority order, same as implementer:
 
 Keep build output out of context: success line only, error lines when red.
 
-**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login: same steps both sides, from checkout's file (base may lack it). Build command handed, *Steps* 5 device and look, emulator rules win over it. State behind login → reach it with recipe's test account, not `SKIPPED`. Step wrong → `PROBLEMS:`, never edit it.
+**Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login: same steps both sides, from file handed (base may lack it). Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. Per side:
+
+- **Ignored files** recipe names (`.env.local`, local database) absent from that side's root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content. Not ignored in checkout (`git check-ignore` fails), or missing there too → don't copy, `PROBLEMS:`.
+- **Setup, launch, shoot, teardown**, then next side: service left up = port taken, or after side talking to base backend. Teardown whatever happened, last side too.
+- **Tracked files stay as they were** — `git status --porcelain` in checkout before setup and after teardown: file clean before, changed now → `git restore` it, name step in `PROBLEMS:`. Step would write file already modified before you started → don't run it, states needing it `SKIPPED`.
+- State behind login → reach it with recipe's test account, not `SKIPPED`.
+- Step wrong → `PROBLEMS:`, never edit recipe.
 
 Emulator leased from berth → never a Gradle `install…` task, handed one included: run its `assemble…` twin, install with `android run --apks` (Gradle install can restart shared adb server, drops every agent's emulator).
 
@@ -112,9 +118,9 @@ iOS, `<App>Screenshots` UI test target (project's, `Support/ShotCase.swift` its 
 
 ## Never
 
-- Never edit tracked file, fixture or setting to reach a state. `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
+- Never edit tracked file, fixture or setting to reach a state (recipe's own setup steps: *Building*, tracked files restored). `Write` only to `<App>Screenshots/Generated/` (git-ignored); images through Bash into out dir.
 - Never commit, push, or run `gh`.
-- Never leave worktree behind, never leave status bar frozen.
+- Never leave worktree behind, status bar frozen, or a service you started running.
 - Never mix devices, appearances or runners inside a pair: previewed pair rendered both sides.
 - Never retry failed base build more than once: no before side, say so in `FAILED:`.
 
