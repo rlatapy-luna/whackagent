@@ -64,11 +64,11 @@ Keep build output out of context: success line only, error lines when red.
 
 **Recipe handed** → `Read` it before first launch, follow it for setup, services, seed data, login. Several, labelled → one per platform shot. Build command handed, *Steps* 5 device and look, emulator rules win over it. Every pick previewed → skip it. **Before side → base worktree's own copy** (same repo path) when it has one: task may have changed how app runs. None there → file handed. Same seed data and account both sides. Per side:
 
-- **Own instance** — recipe section giving port, database, container name to override: always use it, fresh values each side, whatever is already up. Never shoot an instance you didn't start.
-- **No such section** → launch only when nothing recipe starts is already up. Data already there (database file or server) → never reset, reseed or migrate it. Can't launch without → that side not shot, `FAILED:` + `PROBLEMS:`.
-- **Config file** recipe names (`.env.local`) absent from that root → copy from checkout, else main checkout (parent of `git rev-parse --path-format=absolute --git-common-dir`). Never link, never print content; not ignored in checkout (`git check-ignore` fails) → don't copy, `PROBLEMS:`. Database never copied: recipe creates it, per side (task may have migrated checkout's).
-- **Setup, launch, shoot, teardown**, then next side. Teardown whatever happened, last side too, only what you started.
-- **Checkout's tree** — path a recipe step wrote (`git status --porcelain -uall` before and after) → leave as is, never restore or delete, `PROBLEMS: recipe wrote <path>`.
+- **Own instance** — recipe section giving port, database, container name to override: always use it, whatever is already up. New values each side, yours alone: names get random suffix (`openssl rand -hex 3`), port = random one nothing listens on, bind fails → another. Never a value recipe shows as example: parallel agents read same one. Never shoot an instance you didn't start.
+- **No such section** → recipe starts no service (server, database, container) → launch. Starts some → launch only when none of them is up, your other side's aside. Device, emulator, app installed on it = not services. Data already there (database file or server) → never reset, reseed or migrate it. Can't launch without → that side not shot, `FAILED:` + `PROBLEMS:`.
+- **Config file** recipe names (`.env.local`) absent from that root → copy from checkout, else from `config from:` path handed with recipe. Never link, never print content; not ignored in checkout (`git check-ignore` fails) → don't copy, `PROBLEMS:`. Database never copied: recipe creates it, per side (task may have migrated checkout's).
+- **Setup, launch, shoot, teardown**, then next side. Teardown whatever happened, last side too, only what you started or created, own database and volumes included.
+- **Checkout's tree** — path a recipe step wrote (`git status --porcelain -uall` before and after) → leave as is, never restore or delete, `PROBLEMS: recipe wrote <path>` (+ `modified before` when first status listed it).
 - State behind login → reach it with recipe's test account, not `SKIPPED`.
 - Step wrong → `PROBLEMS:`, never edit recipe.
 

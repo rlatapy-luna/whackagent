@@ -24,15 +24,24 @@ Runnable project only (`verify.platform` ≠ `none`). Step 1 = detection, always
    - **Gotchas** — only ones hit while proving it
    Plain English sentences: teammates read it. Platform driver commands (taps, screenshots) stay out: agents know them.
 3. **Secrets never in it** — committed file. Name env variable, vault entry or ignored file holding credential, never value.
-4. **Prove** in throwaway worktree, never in user's checkout: `git worktree add --detach <mktemp -d> HEAD`, draft written there, followed once top to bottom as own instance, on device agents would use (device rules: **wa-implementer → Runtime check**). Cold build: say so first. Step wrong → fix recipe, not project. After its teardown `git status --porcelain -uall` there lists draft alone: anything else → recipe writes to ignored path instead. **Whatever outcome**: stop what you started, `git worktree remove --force`. Can't be proven here (no device, missing credential) → write nothing, key stays empty, say: `type /run-skill-generator, then /wa-setup verify`.
-5. Show file, write `verify.recipe` on yes. Never commit: user does, with config — first setup on GitHub or Plane board: setup PR carries it. Say it: `commit <path> so teammates and new branches get it`.
+4. **Prove** in throwaway worktree, never in user's checkout. Cold build: say so first.
+   - No commit in repo yet → nothing to check out: write nothing, say `commit first, then /wa-setup verify`.
+   - Draft lives in session temp dir: only copy until step 5. `git worktree add --detach <mktemp -d> HEAD`, then copy in draft, config files it names (`.env.local`), and files it needs that user hasn't committed (`docker-compose.yml`).
+   - Follow it once, top to bottom, under rules agents follow (**wa-implementer → Runtime check**, step 2): own instance, data already there never reset or seeded. No **Own instance** section and its services are up → ask user to stop theirs, no → not proven.
+   - Step wrong → fix draft, not project. After its teardown `git status --porcelain -uall` there lists only what you copied in: anything else → recipe writes to ignored path instead.
+   - **Whatever outcome**: stop what you started, `git worktree remove --force`. Not proven (no device, missing credential) → write nothing in repo, key stays empty, say: `type /run-skill-generator, then /wa-setup verify`.
+5. Show proven draft. Yes → write it to `.claude/skills/run-<name>/SKILL.md` in user's checkout, set `verify.recipe`. Never commit: user does, with config — first setup on GitHub or Plane board: setup PR carries it. Say it: `commit <path> so teammates and new branches get it`.
 
 ## Use
 
 - **Handed, never searched** — orchestrating skill passes absolute path with `verify` block, every fresh `wa-implementer` and `wa-screenshot` spawn. Coding in session → you are the agent: `verify.recipe` counts as handed, any launch.
 - **Which one** — list → entry whose platform or app the work touches: whole plan for an implementer (all bricks, brick 1 gets them all), whole diff for screenshots. Several → each, labelled (`ios: <path>` · `android: <path>`). Can't tell → all, labelled. Resumed agent reaching platform it holds no entry for → send entry with that message.
 - **Which copy** — checkout agent works in. Not there (not committed yet, branch older than recipe) → main checkout's copy, read only, say so once. Nowhere → hand none, say so once.
+- **`config from: <path>`** — handed with recipe when agent works in a worktree: main checkout, where user's git-ignored config lives. `c=$(git rev-parse --path-format=absolute --git-common-dir)`; `git -C "$c" config core.worktree` set (submodule) → that path, relative to `$c`; else parent of `$c`. Bare repo → no main checkout: checkout this session started in. Same path for *Which copy*.
 - **While running it** — **wa-implementer → Runtime check**, step 2 (`wa-screenshot`: its *Building*). Coding in session → you follow it too. Principle: agent runs own instance, touches nothing it didn't start or write.
 - **Parallel runs** — recipe with **Own instance** → launches run side by side. Without, and it starts services or opens local data → every launch using it goes one at a time (**wa-autopilot → 2. Run a wave**, app slot).
-- **`recipe wrote <path>`** in `PROBLEMS:` → path left out of commit, shown to user, who decides. Recipe should write ignored paths only: say it needs fixing.
+- **`recipe wrote <path>`** in `PROBLEMS:` → settled **before round ends**, by session that got it: left dirty, it blocks next rebase and cleanup, and next session commits it. Path also in `FILES:` → task's, keep. Else:
+  - Attended → ask: _"A run step changed `<path>`, which isn't part of this task. Discard it, commit it with the task, or gitignore it? (recommended: `<discard — leftover of running the app; keep when modified before: your own edits are in it>`)"_.
+  - Autopilot → its own worktree, nobody else edits there: discard (`git restore`, delete when untracked), one line in report.
+  - Either way say recipe needs fixing: it should write ignored paths only.
 - **Wrong step** reported on `PROBLEMS:` (**reference/problems.md**). Task itself changed how app runs (new service, new env var) → recipe updated in same diff when branch holds it; not there (uncommitted, older branch) → `NOTES: recipe needs <change>`, told to user. Copy outside task's checkout never edited.
