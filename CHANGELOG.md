@@ -4,6 +4,16 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [4.15.0] - 2026-12-22
+
+### Added
+
+- `review.parallel_lanes` (default `true` in new configs, off when missing): `/wa-code` splits a task into 2 or 3 lanes coded in parallel, one implementer each, when they touch disjoint files, build on their own and share a contract fixed in the plan, such as the iOS and Android sides of a feature. The app runs once every lane is done and the whole build is green; `/wa-feedback` and autofix send each fix to the lane that owns the file. Run `/wa-setup` to add the key.
+
+### Changed
+
+- `/wa-code` hands the implementer the whole plan in one dispatch instead of one brick at a time. The bricks become guidance: the implementer orders, merges or splits them as the code shows, and builds and tests once at the end instead of after every brick. Its receipt lists what became of each brick, `## Implementation` records the bricks as built, and a re-sliced plan gets a new bricks comment on the ticket. `/wa-autopilot` resumes from the bricks marked left.
+
 ## [4.14.0] - 2026-12-22
 
 ### Changed

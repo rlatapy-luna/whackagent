@@ -64,6 +64,7 @@ FILES: <path (N lines) — what it does>          ← line count on every entry,
 REUSE: <what exists and must be reused, not rewritten>
 BOUNDARIES: <layers/modules involved, dependency direction>
 LAYOUT: <target files/folders to create, per the architecture module>
+CONTRACT: <lanes only: signatures every lane codes against, never changed by one lane alone>
 GAPS: <what you couldn't resolve — the only thing subagents explore themselves>
 ```
 
@@ -71,7 +72,15 @@ Line counts = cost signal: reader sees what whole-file read costs before opening
 
 **Task skills** — scan session's skill list for workflow skills covering the migration, upgrade or API this task builds on (`edge-to-edge`, `navigation-3`, `agp-9-upgrade`, a payment SDK integration…). Match on what the task does, not on its language: rulebooks (`review.modules`, `review.focus`) and skills that would fit any task never count. Zero is normal, two at most. Echo `skills: android-skills:edge-to-edge (insets migration)`, or nothing when none.
 
-Then **decompose** into bricks, fix **file/folder layout up front** per architecture module (group by feature, proper nesting, never flat), **sketch tests** (units, edge cases — YAGNI, only what task needs).
+Then **decompose** into bricks (plan, not steps: whoever codes may reorder, merge or split them as code shows), fix **file/folder layout up front** per architecture module (group by feature, proper nesting, never flat), **sketch tests** (units, edge cases — YAGNI, only what task needs).
+
+**Lanes** — only with `review.parallel_lanes: true` (missing → off) and when you delegate (step 2). Split bricks into 2–3 lanes, one implementer each, running in parallel, when **all** hold — else one implementer:
+- groups of bricks touch **disjoint files** (`ios` / `android` sides, `server` / `web`, two independent screens);
+- they share only a **contract** fixed now: signatures in BRIEF `CONTRACT:`, or contract brick built first by one implementer, which then goes on as first lane;
+- each lane **builds alone**: command compiling none of other lanes' files (other toolchain, or own module or package built alone). None → no lanes: two builds of one tree see each other's half-written code;
+- each lane pays own ~50k spawn: several files, own build.
+
+Bricks sharing types or helpers → same lane: DRY across bricks is why one implementer is default. Echo `lanes: ios (3 bricks) · android (2 bricks)`, nothing when one.
 
 **Post bricks** — provider `comment` on ticket, after decomposition, before first dispatch (GitHub: multi-line text → `wa-backlog comment <id> --body-file <file>`, `-` = stdin). One line per brick, what it builds + key file:
 
@@ -82,27 +91,33 @@ Then **decompose** into bricks, fix **file/folder layout up front** per architec
 3. Button → provider wiring, error toast
 ```
 
-Local provider → `comment` is no-op, nothing to do. Later round re-plans bricks → new comment, never edit old one, never touch issue body (human's).
+Lanes → lane name on own line above its bricks, numbering runs on (`ios`, `1.`, `2.`, `android`, `3.`). Local provider → `comment` is no-op, nothing to do. Later round re-plans bricks, or coding re-sliced them (receipt `BRICKS:`: merged, split, added or left brick) → new comment after round, never edit old one, never touch issue body (human's).
 
 ## 2. Code
 
 **Yourself or implementer — judge by context, not habit.**
 - **Yourself** when task fits your context: few files, build output short, you already hold neighborhood from step 1. No ~50k spawn, no second read of same files. Work exactly as **wa-implementer → How you work** says (convention modules loaded per **reference/paths.md**, build, new warnings, `code`-stage tools, runtime proof per `verify.mode`; `verify.recipe` set → followed for every launch, proof or not, **reference/run-recipe.md**, *Use*); record same receipt lines in `## Implementation`. Domain a session skill covers → load it yourself, as implementer would (**wa-implementer → How you work**).
 - **Implementer** when its own context pays: many files or bricks, long build/test logs, device driving, or slice better kept out of your thread so later rounds stay cheap. `review.inline_micro_fixes: false` in config → implementer always.
-- Echo choice once: `code: yourself (2 files)` or `code: implementer (4 bricks, device check)`. Can switch mid-task (task grew → hand rest to implementer with BRIEF).
+- Echo choice once: `code: yourself (2 files)`, `code: implementer (4 bricks, device check)` or `code: 2 lanes (ios: 3 bricks, android: 2 bricks)`. Can switch mid-task (task grew → hand rest to implementer with BRIEF).
 
-Delegating → **one implementer for whole task**, bricks fed one at a time (sequential — builds collide otherwise):
+Delegating → **one implementer, one dispatch, whole plan** (nothing else builds meanwhile — builds collide otherwise; lanes below are the one exception):
 
-- **Brick 1** — spawn `wa-implementer`, **note `agentId`**. Pass: task path, BRIEF, brick + target files/folders, task skills (step 1, as `skill:<plugin>:<skill>`, only when any), modules (`review.modules` per **reference/paths.md**: path-scoped groups matched against plan — BRIEF `FILES` + `LAYOUT` + every brick's targets — unmatched ones handed `deferred:`, echo line in `## Implementation`), test plan, `build.command` / `build.test_command` when config sets them (it never reads config — hand it commands), `tools` entries whose `when` holds `code` (name, `run`, `fix`), `verify` block **including `mode`** (it never reads config — say plainly whether it owes runtime proof) and `recipe` when set (which entry, which copy: **reference/run-recipe.md**, *Use*), `autopilot: false`. Worktree mode → plus worktree path and its *work only under* line (**reference/worktrees.md**).
-- **Glossary** — `{wiki}/glossary.md` exists → brick 1 also gets its path (step 3 verifier too). Absent → nothing passed.
-- **Screenshots** — GitHub provider + `pr.screenshots: each_round` (or key missing) → every brick dispatch asks: *diff changes UI → return final-state `SCREENSHOTS:`* (**reference/code-github.md**, *Screenshots*). Last receipt's shots = upload, beside mockup when task has one (**reference/mockups.md**). `validation`, `off` or local provider → never asked.
-- **Bricks 2..n** — `SendMessage` that id next brick **alone**. No modules, no BRIEF, no task path: it holds them. It built brick 1 too, so know what to reuse — DRY stop being rule it must rediscover.
+- **Dispatch** — spawn `wa-implementer`, **note `agentId`**. Pass: task path, BRIEF, numbered bricks + target files/folders of each, task skills (step 1, as `skill:<plugin>:<skill>`, only when any), modules (`review.modules` per **reference/paths.md**: path-scoped groups matched against plan — BRIEF `FILES` + `LAYOUT` + bricks' targets — unmatched ones handed `deferred:`, echo line in `## Implementation`), test plan, `build.command` / `build.test_command` when config sets them (it never reads config — hand it commands), `tools` entries whose `when` holds `code` (name, `run`, `fix`), `verify` block **including `mode`** (it never reads config — say plainly whether it owes runtime proof) and `recipe` when set (which entry, which copy: **reference/run-recipe.md**, *Use*), `autopilot: false`. Worktree mode → plus worktree path and its *work only under* line (**reference/worktrees.md**).
+- **Glossary** — `{wiki}/glossary.md` exists → dispatch also gets its path (step 3 verifier too). Absent → nothing passed.
+- **Screenshots** — GitHub provider + `pr.screenshots: each_round` (or key missing) → dispatch asks: *diff changes UI → return final-state `SCREENSHOTS:`* (**reference/code-github.md**, *Screenshots*). Receipt's shots = upload, beside mockup when task has one (**reference/mockups.md**). `validation`, `off` or local provider → never asked.
+- **Bricks = guidance, not steps.** Implementer orders, merges or splits them as code shows, builds when it judges; green build + tests owed once, at end, over whole change. No round trip between bricks: it returns once, `done` or `BLOCKED:`, its `BRICKS:` line saying what became of each. Why: you slice before any code exists, and per-brick dispatch re-proved build and re-sent its context every brick while you checked nothing in between.
+
+**Lanes** (step 1 kept 2 or more) → one implementer per lane, **all spawned in one message**, each `agentId` noted against its lane. Each dispatch = *Dispatch* narrowed to its lane: its bricks only, BRIEF with `CONTRACT:`, modules matched against its own targets (Kotlin lane never loads Swift pack), its lane build (step 1) instead of `build.command`, and *lane `<name>`: other lanes code beside you in this checkout — never edit or build their files; contract change needed → `BLOCKED:`*.
+- **No app launch in lanes** — no runtime proof, no `SCREENSHOTS:` asked: half-built app proves nothing. *Check receipts* green on whole tree → `SendMessage` lane owning each platform's UI (else first lane) proof and/or `SCREENSHOTS:` ask, one at a time (device queue, **wa-autopilot → 2. Run a wave**).
+- **`BLOCKED:` from one lane** → ask user as usual. Answer touches `CONTRACT:` → `SendMessage` it to every lane before any codes further.
+- **Check receipts** runs once, after every lane's `done`: full `build.command` + tests on whole tree, `git diff --stat` against union of lanes' `FILES:`. Failing line → lane owning its file.
+- `## Implementation` → one block per lane: lane name, its bricks (numbering runs on), files, receipt lines.
 
 Receipts:
-- `RESULT: done` → record files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. `PROBLEMS:` line → **reference/problems.md**.
+- `RESULT: done` → record bricks as built in `## Implementation`, numbered list from `BRICKS:` (pane's Task tab reads it; left ones tagged `(left)`), files + build/test/tools/run proof + `NOTES:` worth keeping in `## Implementation`, continue. `WARNINGS:` line recorded too, open new warnings verbatim: `/wa-validate` turns them into findings. `PROBLEMS:` line → **reference/problems.md**.
 - `RESULT: blocked` → **stop and ask** the `BLOCKED:` question. Dispatch nothing further until resolved.
 
-**Check receipts** (delegated). Receipt = claim, never proof. After last brick's `done`, before any `build ✅` / `tests ✅` lands in `## Implementation` or card — **you** run, one Bash call in main loop: `build.command` + `build.test_command` (none set → tool receipt's `BUILD:` names), exit codes + warning grep (**wa-implementer → How you work**, warnings step), plus `git diff --stat` + `git status --short` against receipt `FILES:` (path it reports as `recipe wrote` = no mismatch: settled before round ends, **reference/run-recipe.md**, *Use*). Record your run, not its lines. Red, new warning or file mismatch → `SendMessage` implementer failing lines, once, re-run; still red → card says `build ❌` / `tests ❌` + failing lines, never ✅.
+**Check receipts** (delegated). Receipt = claim, never proof. After its `done`, before any `build ✅` / `tests ✅` lands in `## Implementation` or card — **you** run, one Bash call in main loop: `build.command` + `build.test_command` (none set → tool receipt's `BUILD:` names), exit codes + warning grep (**wa-implementer → How you work**, warnings step), plus `git diff --stat` + `git status --short` against receipt `FILES:` (path it reports as `recipe wrote` = no mismatch: settled before round ends, **reference/run-recipe.md**, *Use*). Record your run, not its lines. Red, new warning or file mismatch → `SendMessage` implementer failing lines, once, re-run; still red → card says `build ❌` / `tests ❌` + failing lines, never ✅.
 
 **Runtime proof — `verify.mode` decides, and here you attended** (coding yourself → "implementer" below = you):
 - `always` → implementer exercises what it built (app, web, server, CLI — per `verify.platform`) after green build; holds build session, so proof cost it almost nothing. Its `CHECKS:` lines land in `## Verification`.
@@ -115,7 +130,7 @@ Receipts:
 
 Why it wait: feature not feature until user say so. Reviewing now review code three feedback rounds about to move — well-reviewed, still wrong thing. **`/wa-validate` is user green light on spec, and that fires verifier**, once, over whole diff. Nothing escape review; just happen when reviewing worth something.
 
-All bricks green → spawn **one `wa-verifier`**. Note its `agentId`.
+Build + tests green (*Check receipts*) → spawn **one `wa-verifier`**. Note its `agentId`.
 
 **Hand it change, not repo.** It gets: modules (`review.modules` per **reference/paths.md**, path-scoped groups matched against diff's changed files, echo line in `## Review`), changed-file list with line counts (`wc -l`) **and diff hunks inline** (worktree mode: diffed in the worktree), task path (acceptance criteria), toggles — **never BRIEF**: verifier judges diff black-box, not through author's map of it (`review.public_doc`, `lint` and `archtest` when ≠ `none`). It judges diff — don't hunt for what moved.
 Plus glossary path when step 2 passed one.
@@ -125,7 +140,7 @@ Plus glossary path when step 2 passed one.
 Then:
 1. **`LENSES:` line** = what review covered. Lens or topic missing or `✗` → name it in report and `## Review` as not reviewed; no re-dispatch.
 2. **Order** findings by severity (lens- or topic-tagged; keep tags).
-3. **Autofix** (`review.autofix: true`) → all findings in one batch to whoever coded (implementer by `SendMessage`, or you), then re-verify. Findings = claims (**reference/findings.md**): fixer checks each before fixing, says fixed or rejected with evidence (implementer: `FINDINGS:` block). Rejected → back to verifier next round; disputed → out of loop, to user. Loop until clean or no progress, **cap 3 rounds**. Not converging → stop, show what left. `BLOCKED:` → stop and ask.
+3. **Autofix** (`review.autofix: true`) → all findings in one batch to whoever coded (implementer by `SendMessage`, or you; lanes → each lane its files' findings, one message, finding spanning lanes → one lane after others return), then re-verify. Findings = claims (**reference/findings.md**): fixer checks each before fixing, says fixed or rejected with evidence (implementer: `FINDINGS:` block). Rejected → back to verifier next round; disputed → out of loop, to user. Loop until clean or no progress, **cap 3 rounds**. Not converging → stop, show what left. `BLOCKED:` → stop and ask.
 4. Record final findings + what autofix changed + withdrawn and disputed findings in `## Review`.
 
 **Resuming, rounds 2+** — `SendMessage`, never respawn:
