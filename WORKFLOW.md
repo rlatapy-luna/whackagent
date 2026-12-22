@@ -116,7 +116,7 @@ flowchart LR
 | `/wa-code <n>` | `coding` | commit + push, end of round | **draft**, self-assigned |
 | `/wa-fast <prompt>` | `grilling`, then `coding` | creates ticket, spec push (`task: spec #<n>`), code + wiki, one push, no verifier | **ready**, reviewers requested |
 | `/wa-feedback <n> <notes>` | `coding` | ready PR → back to draft first, commit + push, reply to each PR comment taken — posted on your own, drafted in chat on others' (explanation + commit SHA, signed `— Claude · whackagent`, thread never resolved) | draft |
-| `/wa-validate <n>` | `coding` | verifier + autofix. Clean → wiki sync, rebase if base moved, UI screenshots (`pr.screenshots: validation`, before/after, + expected when the task has a mockup), commit + push | **ready**, reviewers requested. Findings open → stays draft |
+| `/wa-validate <n>` | `coding` | verifier ∥ build + tests + tools, autofix (provable fixes only). Clean → wiki sync, rebase if base moved, UI screenshots (`pr.screenshots: validation`, before/after, + expected when the task has a mockup), commit + push | **ready**, reviewers requested. Findings open → stays draft |
 | `/wa-autopilot` | `coding` per ticket | same as code + validate, unattended | ready (clean) · draft (findings) |
 | `/wa-close <n>` | `coding` (while merging) | checks → plan → your yes → `wa-backlog merge` (squash, async API: works for stacked PRs) | merged → `done` |
 | `/wa-close <sprint>` | — | sprint PR, then merge (merge commit) on second yes | merged → sprint parent closed |

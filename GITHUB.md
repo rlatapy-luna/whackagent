@@ -124,7 +124,7 @@ Rules that come with it:
 
 - **No push mid-round.** A push to a branch with an open PR ends the round, so the agent pushes once, at the end.
 - **Nothing to push?** The agent releases the claim itself: `--reset-to review` if a PR is open, `--reset-to grilled` otherwise.
-- **Conflicting PR = no hook.** GitHub doesn't run `pull_request` workflows while a PR conflicts with its base, so the push moves nothing. After each push the agent checks `mergeable`; on `CONFLICTING` it rebases the ticket's own commits onto the PR base, resolves mechanical conflicts (stops and asks on logic), rebuilds, runs the tests, and force-pushes with lease.
+- **Conflicting PR = no hook.** GitHub doesn't run `pull_request` workflows while a PR conflicts with its base, so the push moves nothing. After each push the agent checks `mergeable`; on `CONFLICTING` it rebases the ticket's own commits onto the PR base, resolves mechanical conflicts (stops and asks on logic), rebuilds, runs the tests, and force-pushes with lease. `/wa-code`, `/wa-feedback` and `/wa-validate` run that check in the background after their report, and speak up only when it fails.
 
 ### The PR
 
@@ -181,12 +181,12 @@ You don't have to watch the PR yourself: the session that claimed the ticket pol
 
 ### `/wa-validate #12`
 
-Claims `coding` from `review`, runs the project tools and the verifier over the ticket's whole diff, and autofixes. When the verdict is clean, the same round gets the PR ready to merge:
+Claims `coding` from `review`, then starts the verifier over the ticket's whole diff and runs the build, tests and project tools while it reviews. Autofix takes only fixes a build and tests can prove; a finding that needs reproducing or debugging first stays open for `/wa-feedback`. When the verdict is clean, the same round gets the PR ready to merge:
 
 1. Syncs the wiki and commits it with the task file (`phase: validated`, `## Review`) and the fixes, so docs ride in the same PR.
 2. When the PR base moved, rebases the ticket's own commits onto it, then rebuilds and reruns the tests.
-3. When the diff changes UI and `pr.screenshots` is `validation`, shoots the touched screens: a new screen as is, a changed screen as a before/after pair, the before side built from the ticket's fork point in a temporary worktree. A mockup the task names (Figma frame, image, prototype) is exported first and shown between the two. A changed view used by two or more screens is also shot alone, cropped. On Android, a component whose `@Preview` needs no real data, and a view the app doesn't show yet, are rendered from their `@Preview` (`android preview render`) instead. On iOS with `pr.screenshots_replay: on`, both sides are shot by replaying one XCUITest the agent wrote for the ticket instead of driving the app twice. A later validation re-shoots only the screens whose code moved since the recorded commit.
-4. Pushes (with lease after a rebase), refreshes the body, uploads the screenshots, and runs `gh pr ready`, requesting `pr.reviewers`. When autofix changed code since your test, the status line names the files to retest.
+3. When the diff changes UI and `pr.screenshots` is `validation`, shoots the touched screens: a new screen as is, a changed screen as a before/after pair, the before side built from the ticket's fork point in a temporary worktree. A mockup the task names (Figma frame, image, prototype) is exported first and shown between the two. A changed view used by two or more screens is also shot alone, cropped. On Android, a component whose `@Preview` needs no real data, and a view the app doesn't show yet, are rendered from their `@Preview` (`android preview render`) instead. On iOS with `pr.screenshots_replay: on`, both sides are shot by replaying one XCUITest the agent wrote for the ticket instead of driving the app twice. When the PR base hasn't moved, the screenshot agent starts as soon as the build is green, while the verifier still runs; screens an autofix then touches are shot again. A later validation re-shoots only the screens whose code moved since the recorded commit.
+4. Pushes (with lease after a rebase), refreshes the body, uploads the screenshots, and runs `gh pr ready`, requesting `pr.reviewers`, in one step. When autofix changed code since your test, the status line names the files to retest. CI is never waited on: it gates the merge, not readiness.
 
 Findings left open → the round still pushes, but the PR stays draft and the status line lists them. Either way the hook moves the ticket back to `review` and drops the claim. `validated` is internal to whackagent: the board never shows it.
 
