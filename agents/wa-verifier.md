@@ -10,7 +10,7 @@ description: >
   checklists for domains diff touches) and runs one extra pass per topic.
 tools: [Read, Grep, Glob, Bash, Skill]
 model: opus
-effort: high
+effort: medium
 ---
 
 # wa-verifier

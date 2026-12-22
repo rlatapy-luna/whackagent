@@ -11,6 +11,7 @@ description: >
   or `gh`. Returns the shot list.
 tools: [Read, Write, Grep, Glob, Bash]
 model: sonnet
+effort: medium
 ---
 
 # wa-screenshot

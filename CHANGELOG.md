@@ -4,6 +4,11 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The three subagents run at medium effort (`effort: medium`), the recommended starting point on Opus 5.6 and Sonnet 5.6. The verifier ran at high; `wa-implementer` and `wa-screenshot` followed the session's level, so a session at high or xhigh no longer raises their cost.
+- `/wa-code`, `/wa-fast`, `/wa-feedback` and `/wa-autopilot` run at medium effort too, whatever the session's level. The other commands keep following the session.
+
 ## [4.15.0] - 2026-12-22
 
 ### Added

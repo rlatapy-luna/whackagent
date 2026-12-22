@@ -2,6 +2,7 @@
 name: wa-autopilot
 description: Auto mode — runs batch of tasks unattended, in parallel when they don't collide.
 model: opus
+effort: medium
 ---
 
 # /wa-autopilot
