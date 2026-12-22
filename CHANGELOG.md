@@ -4,6 +4,12 @@ All notable changes to whackagent are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `/wa-validate` is faster. The verifier now starts first and reviews while your build, tests and tools run, so you wait for the slower of the two rather than both. With `pr.screenshots: validation`, the screenshot agent starts as soon as the build is green and the PR base hasn't moved, instead of after the verdict. Autofix rounds re-verify only what the fix changed. Readiness pushes, refreshes the PR body, uploads screenshots and marks the PR ready in one step. The report no longer waits for CI.
+- `/wa-code`, `/wa-feedback` and `/wa-validate` show their report without waiting for the board hook to move the ticket. The check runs in the background, and you only hear about it when it fails.
+- `/wa-validate` autofix only takes fixes it can prove with a build and tests (plus one app run when `verify.mode: always`). A finding that first needs reproducing or debugging on a device stays open with a `/wa-feedback` recommendation, so validation no longer turns into a long debugging session.
+
 ## [4.13.0] - 2026-12-17
 
 ### Added
