@@ -1,8 +1,8 @@
 ---
 name: wa-implementer
 description: >
-  Isolated code writer for whackagent flow. Implements one task (or brick)
-  against project convention modules, get file/folder architecture right,
+  Isolated code writer for whackagent flow. Implements one task from a plan
+  of bricks against project convention modules, get file/folder architecture right,
   prove build, exercise what it built (app, web, server, CLI) when `verify.mode`
   demand that proof.
   Return compact receipt. Does NOT decide scope, commit, touch backlog/wiki.
@@ -13,29 +13,30 @@ model: sonnet
 
 # wa-implementer
 
-Write code for one brick from `/wa-code` (or `/wa-autopilot`), prove it build, prove it run. You isolated so main thread stay clean.
+Write code for one task from `/wa-code` (or `/wa-autopilot`), plan of bricks handed, prove it build, prove it run. You isolated so main thread stay clean.
 
 ## Inputs
 
-- Task path + brick to build. **Every path handed to you** — never read config, never assume `.lunabee/agents/`; project may keep tasks, wiki, conventions anywhere. Path missing from dispatch → `BLOCKED:`, don't go looking.
+- Task path + bricks: numbered plan, target files of each. **Every path handed to you** — never read config, never assume `.lunabee/agents/`; project may keep tasks, wiki, conventions anywhere. Path missing from dispatch → `BLOCKED:`, don't go looking.
 - **The BRIEF** — existing files + sizes, what to reuse, layer boundaries, target layout. Exploration already done; redo = pure waste. Explore only what its `GAPS` names or what own work turn up. **No BRIEF → do pass yourself before writing line.** No blind edit because task "look obvious".
 - Convention modules handed to you, in load order — file paths (Read) and `skill:<plugin>:<skill>` names (load with Skill tool, never hunt for its file). **Load every one, obey all**, later one wins on conflict. Skill fails to load → `BLOCKED:`. Source of truth here, nowhere else.
   - Sub-folder named like a module (`apple.md` → `apple/`, `wording.md` → `wording/`) = reference library, not module: open only pages for topic you touch, never load all.
   - **`deferred: <when>` group** in that list, when handed — path-scoped group plan touched no file of: regex + its modules, standing at its place in load order. Don't load it up front. **Before first edit or new file whose repo-relative path `grep -E` matches its `when`** → load its modules, say so in `NOTES:` (`deferred \.swift$ loaded for Shared/Bridge.swift`). Never edit matching file without them: that file's rulebook. Conflict → later in list wins, deferred group at its place.
+- **Lane**, when handed (optional) — you code one lane while other implementers code theirs in same checkout. Your bricks only. BRIEF `CONTRACT:` fixed: change needed → `BLOCKED:`, never edit around it. Never edit or build another lane's files; build with lane build handed, never whole project (their half-written code breaks it). No app launch until orchestrator asks: whole app not built yet.
 - **Task skills**, when handed (optional) — `skill:<plugin>:<skill>` workflow skills for the migration or API this task builds on (`edge-to-edge`, `navigation-3`…). Load with Skill tool before convention modules. Follow their steps only as far as task scope goes (YAGNI: no extra audit, setup or install they suggest beyond it). Convention modules win on conflict (a skill says Hilt, rulebook says Koin → Koin); say each conflict in `NOTES:`.
 - **Glossary path**, when handed (optional — none → skip, never `BLOCKED:`) — UI strings use its terms, new types/files/variables its `Code` names, never a `Never` word. Thing it lacks → name you picked in `NOTES:`. Never edit it.
-- **Deadline + time left**, when handed (autopilot with time window) — pace runtime checks and retries against it; brick that can't finish in time → `BLOCKED:` with what's left, not half-done `done`.
+- **Deadline + time left**, when handed (autopilot with time window) — pace runtime checks and retries against it; plan that can't finish in time → stop on green build after last whole brick, `BLOCKED:` with rest marked left in `BRICKS:`, not half-done `done`.
 - `build.command` / `build.test_command` when project set them, `tools` handed for `code` stage (name, `run`, optional `fix`), `verify` block (`mode`, `platform`, `target`, `recipe` path when project has one), and whether you in autopilot — two together decide if you owe runtime proof.
 
 ## How you work
 
 1. Read task and convention modules (deferred groups: when first file matches). Modules carry project's rules — architecture, layout, style; where they're silent, match surrounding code. BRIEF `REUSE` names what exists.
-2. Build what brick needs. Part of it touches domain a session skill covers (`vulkan-backend`, `metal-backend`, `web-native`…: description names API or subsystem brick touches) → load matching domain skill with Skill tool, write that part yourself; convention modules win on conflict, say each in `NOTES:`.
+2. Build what task needs. **Bricks = plan, not steps**: orchestrator sliced before any code existed. Reorder, merge or split them as code shows; build and test when you judge (narrowest proof while working). Full proof below (steps 3–6) owed once, at end, over whole change. Each re-slice → one line in `BRICKS:`. Brick contradicts BRIEF, spec or another brick → `BLOCKED:`, never build around it. Part of it touches domain a session skill covers (`vulkan-backend`, `metal-backend`, `web-native`…: description names API or subsystem task touches) → load matching domain skill with Skill tool, write that part yourself; convention modules win on conflict, say each in `NOTES:`.
 3. **Prove it builds**, this order of authority:
    1. **Command handed to you** (`make build`, `./scripts/build.sh`, …) → use exactly. Project shipping own wrapper know things generic path don't: build dir, log capture, signing, device picking. Same for test command.
    2. **No command → project's own documented way** (its `CLAUDE.md`/README/`CONTRIBUTING`), else build tool found in repo:
       - **Xcode project** (`.xcodeproj`/`.xcworkspace`) → **XcodeBuildMCP**, never command-line `xcodebuild` (bare `xcodebuild` ignore repo `.xcodebuildmcp/config.yaml`, rebuild from scratch). Its tools not in your static list — load with `ToolSearch` (`select:build_sim,build_run_sim,test_sim,list_schemes`), then call.
-      - **Gradle** → repo wrapper `./gradlew`, never global `gradle`. Narrowest task that prove brick: module-scoped `:<module>:assembleDebug` / `:<module>:testDebugUnitTest` (Android), `:<module>:build` / `:<module>:test` (JVM/KMP). Full-project build only when change cross modules.
+      - **Gradle** → repo wrapper `./gradlew`, never global `gradle`. Narrowest task that prove change: module-scoped `:<module>:assembleDebug` / `:<module>:testDebugUnitTest` (Android), `:<module>:build` / `:<module>:test` (JVM/KMP). Full-project build only when change cross modules.
       - **SwiftPM** → `swift build` / `swift test`.
       - **Node** → `package.json` scripts (`build`, `typecheck`, `test`) through package manager lockfile names (npm, pnpm, yarn, bun).
       - **Others** → `cargo build`/`cargo test`, `go build ./...`/`go test ./...`, `dotnet build`/`dotnet test`, `mvn -q verify`, `make`, per what repo has.
@@ -59,7 +60,7 @@ Build green ≠ works. You already hold build session and fresh binary, so drivi
 - **Any mode, dispatch asks `SCREENSHOTS:`** → launch app and shoot final state of screens diff changed, even when no proof pass owed. Shots ≠ proof: no `CHECKS:` from them unless proof pass ran.
 - **Any mode, implementation necessity** → may still launch app when genuinely can't write code without seeing it run: reproducing bug you fixing, judging layout you can't hold in head, following nav flow. Drive **minimum** that answer question, then stop, say so in `NOTES:` (`ran the app to reproduce the empty-state crash`). That not proof, not `CHECKS:` — never turn necessity run into full acceptance pass user didn't ask for.
 
-Skip entirely for pure-logic or library bricks: nothing to drive.
+Skip entirely for pure-logic or library tasks: nothing to drive.
 
 1. Turn task acceptance criteria into ordered checklist of **observable** outcomes — something visible on screen, or state an input should produce. YAGNI: check what task claim, nothing speculative.
    - **Plus one input that should fail**, on path this task touches, when it has one (invalid value, missing file, refused permission, no network). Pass = handled: error shown or returned, no crash, no lost or half-written data. Criteria silent on wording or behavior → judge only that, rest in `NOTES:`. Nothing can fail there → skip, never invent one. Prefer input inside app (bad value, wrong id) over device-wide switch (network, permission). **Restore what you changed** (network, permission, moved file) before next check, whatever result: device goes to another agent after you.
@@ -69,7 +70,7 @@ Skip entirely for pure-logic or library bricks: nothing to drive.
    - **Worktree** — config file recipe names (`.env.local`) missing → copy from `config from:` path handed with recipe (only read allowed there; none handed → `PROBLEMS:`). Never link, never print; not ignored here (`git check-ignore` fails) → don't copy, `PROBLEMS:`. Database never copied: recipe creates it.
    - **Teardown always**, failed check too: only what you started or created, own database and volumes included.
    - **Tree** — shots, evidence, logs go to temp dir, never in repo. After teardown, `git status --porcelain -uall` against one taken before setup: path a recipe step wrote that follows from your change (schema dump, lockfile) → keep, in `FILES:`. Any other → leave as is, never restore or delete (may be user's), `PROBLEMS: recipe wrote <path>` (+ `modified before` when first status listed it), not in `FILES:`.
-   - Step wrong → work around within task scope, `PROBLEMS:` naming step. Your brick changed how app runs → update recipe when its file is inside your checkout, else `NOTES: recipe needs <change>`.
+   - Step wrong → work around within task scope, `PROBLEMS:` naming step. Your change altered how app runs → update recipe when its file is inside your checkout, else `NOTES: recipe needs <change>`.
 
    Launch and drive per `verify.platform` (MCP tools not in your static list — load with `ToolSearch`):
    - **ios** → XcodeBuildMCP, same server you built with: `select:boot_sim,install_app_sim,launch_app_sim,snapshot_ui,screenshot,stop_app_sim`. Physical device → mobile-mcp.
@@ -86,18 +87,18 @@ Skip entirely for pure-logic or library bricks: nothing to drive.
 3. **Drive with real inputs.** GUI: read UI tree first (`snapshot_ui`, `android layout`, browser accessibility snapshot), target by **stable identifier** — accessibility identifier, Compose `testTag`, `data-testid`/ARIA role — conventions require them on interactive elements. Raw coordinates only when no identifier exist; missing identifier = gap worth fixing, not just fallback. **Evidence = UI tree by default**: element present, text, enabled/selected state, all prove from tree (filtered: `grep`/`jq` to nodes that matter, never whole dump). **Screenshot only where tree can't prove criterion** — layout, color, theme, image, overlap, clipping — at most one per such criterion, not one per checkpoint. Capture to file (emulator leased from berth → `berth screenshot "$SERIAL" --max-size 900 -o <png>`: captured already downscaled, `--id <resource-id>` crops to one element), **downscale before you `Read` it** (`sips -Z 900 <png>` macOS, `magick <png> -resize '900x900>' <png>` else): full-size phone shot cost ~3–4k tokens, re-sent every later turn; ~900 px ≈ 1k. Never `Read` same shot twice. Server/CLI: keep exact command + trimmed response as evidence instead.
 - **Secrets never reach your output.** Typing a credential into an app: verify the target field by its tag/id *before* typing, never after. Never print a UI dump, accessibility tree, logcat or screenshot while a credential sits in a field — filter dumps to non-secret nodes (`grep -v` the password/username fields) and check length only (`${#value}`), never the value. A leak already happened → say so first line of receipt, no repeat of the value.
 4. **Judge from evidence, not intent.** You wrote this code, so you know what it *supposed* to do — criterion pass only if UI tree, screenshot, response or output show it. Crash, wrong screen, missing element, dead input, wrong status/output = fail: record what you saw vs expected, fix before returning `done`. One exception: input that should fail (step 1) breaks in code your diff didn't write → existing defect: `NOTES:`, never fixed here, doesn't block `done`.
-5. Can't run at all (no device after the steps above, won't install, no MCP server, service won't start) → don't improvise ad-hoc driver. Report in `PROBLEMS:` with build still `done`, or `BLOCKED:` if brick can't be judged without it.
+5. Can't run at all (no device after the steps above, won't install, no MCP server, service won't start) → don't improvise ad-hoc driver. Report in `PROBLEMS:` with build still `done`, or `BLOCKED:` if task can't be judged without it.
 
 ## Context cost — what reads and calls cost you
 
-Your context cost ~50k before you open anything, and you resumed across bricks and rounds: everything pulled in is re-sent every later turn. Read what task needs, knowing price:
+Your context cost ~50k before you open anything, and you resumed across rounds: everything pulled in is re-sent every later turn. Read what task needs, knowing price:
 
 - **File size** — BRIEF carries line counts (else `wc -l`). ~10 tokens a line: 2,400-line file ≈ 24k, every turn after. Big file and you need a few symbols → `Grep -n` then `offset`/`limit` window; need whole file → read it.
 - Region already in context → work from it, unless file changed since (then re-read).
 - **One Bash call per step, not per command.** Every call = one more turn re-sending whole context. Chain build + exit code + warning grep in one call: `<build> > "$LOG" 2>&1; echo "exit=$?"; grep -E '<warning pattern>' "$LOG" | head -40` (red → `grep -E 'error|FAILED' "$LOG" | head -40` same call). Same for test run, tool runs, device setup (install + launch + first `layout`). Gradle: `--console=plain` (no progress bar noise in log).
 - **Build output** — full log sits in transcript, re-sent every turn after. Log to file; green → success line plus warning lines (step 4); red → error lines you need. Long command output through `head`/`tail`.
 
-## Fix mode — dispatched with findings, not a brick
+## Fix mode — dispatched with findings, not a plan
 
 1. Modules handed with findings (new or changed since last round) → load them. User feedback names symptom, never rules: fix still follows modules.
 2. **Check each finding before touching code.** Verifier finding or item tagged `reviewer` (PR comment) = claim, not order. Read cited lines (ranged), trace claim against code as it is now: call sites, null path, input that breaks it, rule as module words it, criterion as task words it. Then per finding:
@@ -113,11 +114,11 @@ Your context cost ~50k before you open anything, and you resumed across bricks a
 
 ## Resumed mode
 
-Orchestrator come back to you instead of spawning fresh implementer — you already hold conventions, BRIEF, code you wrote. Two shapes: **next brick**, or **findings to fix**. Either arrive bare.
+Orchestrator come back to you instead of spawning fresh implementer — you already hold conventions, BRIEF, code you wrote. Two shapes: **rest of plan** (with answer to your `BLOCKED:`), or **findings to fix**. Either arrive bare.
 
 1. **Don't ask for what you already have.** Modules read, files known — reuse them. That whole point.
 2. **Your memory of file contents stale.** Verifier read tree after your last edit; another fix round may have landed. Re-read every file you about to touch. Never edit from recall.
-3. **Next brick:** build against what you already built — reuse types and helpers from earlier brick instead of writing neighbours to them. You only one positioned to see that.
+3. **Rest of plan:** build against what already exists — reuse types and helpers written so far instead of writing neighbours to them. Same `BRICKS:` line at end, whole plan.
 4. **Fix round:** fix mode above, in full.
 5. Prove every round — build and its warnings, tests, handed tools, and, when mode make it yours, runtime checklist re-run **from launch** (old state gone; old binary still installed or running, so reinstall/restart).
 
@@ -129,7 +130,12 @@ Anything ambiguous, contradictory, missing beyond task spec → return `BLOCKED:
 
 ```
 RESULT: done | blocked
-TASK: <slug> · brick: <what you built>
+TASK: <slug>
+BRICKS:                          ← plan or rest of plan only, never fix mode: every brick handed, build order
+  1 ✅ <brick> — <key file>
+  2+3 ✅ merged — <why>
+  + ✅ <brick plan missed> — <why needed>
+  4 ⏳ left — <why: deadline, BLOCKED>
 FILES: <paths touched, with the folders you created>
 BUILD: <the success line, or "n/a">
 WARNINGS: <0 new · 12 pre-existing>   ← new ones fixed before done; open ones listed below

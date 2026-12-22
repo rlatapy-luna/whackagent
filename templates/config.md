@@ -76,6 +76,10 @@ review:
                                # tokens context before it read line). Convention modules, build and
                                # verifier apply either way.
                                # false → every change go through implementer, whatever size.
+  parallel_lanes: true         # code step may split task into 2-3 lanes, one implementer each,
+                               # in parallel — only when lanes touch disjoint files, each build
+                               # alone and share fixed contract (ios + android sides, server +
+                               # web). false or missing → one implementer per task.
   autofix: true                # code step verify phase re-dispatch implementer until clean
   keep_patches: false          # validate step save each verifier round's input: base commit +
                                # diff, to {reports}/reviews/ (gitignored). Exact replay of past
@@ -145,7 +149,7 @@ tools: []                      # project tools agents run — lint, static analy
                                #     fix: ./gradlew detekt --auto-correct  # optional: tool own fixer,
                                #                                           # implementer try it before hand fix
                                #     when: [code, validation]
-                               # when — code: implementer run it after build + tests, every brick and
+                               # when — code: implementer run it after build + tests, end of each code and
                                #   feedback round; failure in changed file = red build.
                                #   validation: validate step run it before verifier; failures join
                                #   autofix loop as `tool:<name>` findings.

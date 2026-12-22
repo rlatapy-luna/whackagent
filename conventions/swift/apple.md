@@ -32,4 +32,4 @@ Lens: API misuse that breaks behavior or performance → `correctness`. Soft-dep
 
 ## Scope
 
-Those `SKILL.md` talk to interactive assistant: scan whole codebase, offer user choices, split work. Ignore that part. Implementer builds one brick, verifier judges one diff.
+Those `SKILL.md` talk to interactive assistant: scan whole codebase, offer user choices, split work. Ignore that part. Implementer builds one task, verifier judges one diff.
