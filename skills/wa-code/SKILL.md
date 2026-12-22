@@ -2,6 +2,7 @@
 name: wa-code
 description: Implement one backlog task end to end — plan, code in session or through the wa-implementer agent, build + tests re-run, report card — so the user can test it; review waits for /wa-validate. Use for '/wa-code 3', 'code #12', 'implement / build / start task X', 'work on the next grilled task'. Not for notes on delivered code (wa-feedback) or a one-shot untracked change (wa-fast).
 model: opus
+effort: medium
 ---
 
 # /wa-code

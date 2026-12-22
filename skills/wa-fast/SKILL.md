@@ -2,6 +2,7 @@
 name: wa-fast
 description: One prompt → task created, coded, wiki synced, validated — no grill, no verifier. You test, then /wa-close.
 model: opus
+effort: medium
 ---
 
 # /wa-fast

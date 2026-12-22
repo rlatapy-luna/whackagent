@@ -2,6 +2,7 @@
 name: wa-feedback
 description: Apply the user's notes or PR review comments to a task already coded — triage, fix in session or through wa-implementer by context, rules loaded, rebuild, log the round; the verifier runs later at /wa-validate (each round only with review.when each_round, deprecated). Use for '/wa-feedback 2 <notes>', 'the button should be…', 'address the review on #12'. Not for a new task (wa-task) or first coding (wa-code).
 model: opus
+effort: medium
 ---
 
 # /wa-feedback

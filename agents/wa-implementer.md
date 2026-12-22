@@ -9,6 +9,7 @@ description: >
   If blocked, return BLOCKED with open question instead of guessing.
 tools: [Read, Edit, Write, Grep, Glob, Bash, Skill]
 model: sonnet
+effort: medium
 ---
 
 # wa-implementer
